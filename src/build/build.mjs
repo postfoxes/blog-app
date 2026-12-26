@@ -1,0 +1,73 @@
+// render(): seluruh situs di memori. writeSite(): menuliskannya ke folder, tanpa pernah menghapus folder.
+import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { esc } from '../shared/escape.js';
+import { page } from './page.mjs';
+
+const SRC = resolve(fileURLToPath(new URL('../', import.meta.url)));
+export const MARKER = '.blog-dist.json';
+
+function homePage(site) {
+  return page({
+    root: '',
+    title: site.title,
+    description: site.intro,
+    body: `<header class="hello">
+<h1>${esc(site.title)}</h1>
+<p>${esc(site.intro)}</p>
+</header>
+<main>
+<p>Belum ada tulisan.</p>
+</main>`,
+  });
+}
+
+async function addFolder(files, from, prefix) {
+  for (const e of await readdir(from, { recursive: true, withFileTypes: true })) {
+    if (!e.isFile()) continue;
+    const full = join(e.parentPath, e.name);
+    files.set(prefix + relative(from, full).replaceAll('\\', '/'), await readFile(full));
+  }
+}
+
+/** Situs dari isi blog/site.json. @returns {Promise<Map<string, string | Buffer>>} jalan berkas ke isinya */
+export async function renderSite(site) {
+  const files = new Map();
+  await addFolder(files, join(SRC, 'public'), '');
+  await addFolder(files, join(SRC, 'kelola'), 'kelola/');
+  await addFolder(files, join(SRC, 'shared'), 'shared/');
+  files.set('index.html', homePage(site));
+  return files;
+}
+
+export async function render(dataDir) {
+  return renderSite(JSON.parse(await readFile(join(dataDir, 'blog', 'site.json'), 'utf8')));
+}
+
+async function previousFiles(out) {
+  const names = await readdir(out).catch(e => { if (e.code === 'ENOENT') return []; throw e; });
+  if (!names.length) return [];
+  if (!names.includes(MARKER)) throw new Error(`Folder ${out} berisi berkas lain. Pilih folder kosong.`);
+  return JSON.parse(await readFile(join(out, MARKER), 'utf8')).files;
+}
+
+/** Berkas hasil sebelumnya yang sudah tidak dipakai. Jalan yang keluar dari folder hasil diabaikan. */
+export const staleFiles = (before, files) => before.filter(f => typeof f === 'string' && !files.has(f)
+  && !/^[\\/]|:|(^|[\\/])\.\.([\\/]|$)/.test(f));
+
+export async function writeSite(files, outDir) {
+  const out = resolve(outDir);
+  const before = await previousFiles(out);
+  await mkdir(out, { recursive: true });
+  // Catat gabungan daftar lama dan baru dulu, supaya proses yang terputus tetap bisa dirapikan nanti.
+  const mark = list => writeFile(join(out, MARKER), JSON.stringify({ files: list }));
+  await mark([...new Set([...before, ...files.keys()])]);
+  for (const [name, content] of files) {
+    await mkdir(dirname(join(out, name)), { recursive: true });
+    await writeFile(join(out, name), content);
+  }
+  for (const f of staleFiles(before, files)) await unlink(join(out, f)).catch(() => {});
+  await mark([...files.keys()]);
+  return out;
+}

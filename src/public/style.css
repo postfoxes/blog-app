@@ -1,0 +1,10 @@
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-latin-var.woff2") format("woff2"); font-weight: 400 900; font-stretch: 100% 125%; font-display: swap; }
+:root { color-scheme: light dark; --field: #ffd23f; --on: #17150f; --paper: light-dark(#fff, #17181b); --ink: light-dark(#17181b, #ececee); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 "Archivo", system-ui, sans-serif; overflow-wrap: break-word; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+h1, p { margin: 0; }
+.hello { background: var(--field); color: var(--on); padding: 64px max(20px, 50vw - 500px) 40px; }
+.hello h1 { font-size: clamp(34px, 9vw, 68px); font-stretch: 125%; font-weight: 800; letter-spacing: -.015em; line-height: 1.08; text-wrap: balance; }
+.hello p { margin-top: 12px; max-width: 46ch; font-size: clamp(17px, 2.4vw, 21px); }
+main { padding: 36px max(20px, 50vw - 500px); }

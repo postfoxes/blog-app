@@ -1,0 +1,26 @@
+Status: DISETUJUI user (2026-12-26)
+
+# Langkah implementasi
+
+Satu langkah dikerjakan, diuji, dan disetujui sebelum langkah berikutnya. Setiap langkah menghasilkan:
+
+- `docs/implementation/step-XX-<nama>.md`: tujuan, cakupan, cara kerja. Ditulis di awal langkah, sesudah keputusan yang memengaruhinya jelas.
+- `scripts/manual-test/step-XX.ps1`: skrip uji PowerShell 5.1 siap salin, berakhir dengan ringkasan LULUS atau GAGAL.
+- Catatan di `docs/implementation/logs/` setelah disetujui.
+
+| # | Langkah | Hasil | Cara menguji | Status |
+|---|---|---|---|---|
+| 1 | Fondasi | Repo git, server lokal, kerangka tes, pemeriksaan keamanan (kunci `cs.*`, token, skrip luar) | Skrip: semua tes lulus, halaman kosong terbuka di localhost | [Menunggu konfirmasi](step-01-fondasi.md) |
+| 2 | Data dan validasi | Validator keempat jenis berkas, contoh data wajar dan data jahat | Skrip: data wajar diterima, setiap data jahat ditolak dengan alasan | Belum |
+| 3 | Halaman review | Halaman review dari contoh data, termasuk tanpa rating, tanpa sampul, dan spoiler | Buka di 360 px dan desktop, bandingkan dengan contoh tampilan | Belum |
+| 4 | Halaman tulisan dan List | Kedua jenis halaman, dengan tautan ke review | Sama seperti langkah 3 | Belum |
+| 5 | Halaman depan dan arsip | Perkenalan, sematan, kartu per jenis, pratinjau tautan | Skrip memeriksa teks spoiler tidak ada di halaman depan dan deskripsi tautan | Belum |
+| 6 | Tayang di GitHub Pages | Repo `blog`, workflow, `build.json` | Buka alamat publik; kirim data rusak dan pastikan situs lama tetap tayang | Belum |
+| 7 | Editor dan draf di perangkat | Menulis, simpan otomatis, menautkan judul, ekspor dan impor | Tulis di HP, tutup browser, buka lagi; pindahkan lewat berkas | Belum |
+| 8 | Gambar dan GIF | Sampul dan sisipan di tulisan, pengolahan di perangkat | Skrip memeriksa data lokasi hilang, GIF tetap bergerak, dan berkas palsu ditolak | Belum |
+| 9 | Terbit dari app | Token, terbit, perbarui, tarik, peringatan riwayat | Terbitkan satu tulisan uji sampai tampil, lalu tarik | Belum |
+| 10 | Halaman Kelola dan tampilan | Tiga kelompok isi, perkenalan, sematan, pilihan warna | Ubah warna dan sematan, terbitkan, lihat hasilnya | Belum |
+| 11 | Cadangan draf | Repo privat, pindah perangkat, dua versi | Ubah draf yang sama di dua browser; keduanya harus tetap ada | Belum |
+| 12 | Menyambungkan Cinescope | Uji bersama setelah Cinescope selesai diubah | Kirim review dan List dari Cinescope sambil menerbitkan tulisan; tidak ada yang tertimpa | Belum |
+
+Perubahan Cinescope dikerjakan di sesi terpisah memakai [kontrak data](../kontrak-data-cinescope.md). Sesi itu bisa dimulai setelah langkah 2, karena bentuk datanya sudah teruji. Penyambungan sungguhan menunggu langkah 12.

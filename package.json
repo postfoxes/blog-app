@@ -1,0 +1,14 @@
+{
+  "name": "blog-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Blog pribadi: pembuat halaman statis dan app Kelola.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "build": "node src/build/cli.mjs",
+    "check": "node scripts/check-security.mjs",
+    "dev": "node --watch-path=src --watch-path=contoh scripts/dev-server.mjs"
+  }
+}
