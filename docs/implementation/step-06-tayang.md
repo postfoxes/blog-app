@@ -1,4 +1,4 @@
-Status: MENUNGGU KONFIRMASI
+Status: SELESAI (dikonfirmasi user 2026-12-26)
 
 # Langkah 6: Tayang di GitHub Pages
 

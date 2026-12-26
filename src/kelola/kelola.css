@@ -1,0 +1,82 @@
+/* Tampilan app Kelola. Warna dan huruf dasar dari ../style.css. */
+:root { --soft: light-dark(#ececef, #26282d); --bad: light-dark(#a3221b, #ff8a80); }
+.lit { font-family: var(--serif); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 15px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; font: 600 15px/1.2 var(--sans); text-align: center; text-decoration: none; cursor: pointer; }
+.btn.pri { background: var(--field); color: var(--on); border-color: transparent; }
+.bad, .wrong { color: var(--bad) !important; }
+input:not([type=checkbox]) { display: block; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: 400 16px/1.4 var(--sans); }
+[hidden] { display: none !important; }
+
+/* Daftar */
+.abar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; padding: 4px 20px; border-bottom: 1px solid var(--line); }
+.abar a { min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; text-decoration: none; }
+.abar .wide { font-size: 18px; }
+.acol { max-width: 900px; padding-block: 24px 48px; }
+.acol h1 { font-size: 28px; }
+.acol h2 { margin: 34px 0 4px; font-size: 18px; }
+.ahead { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.items { list-style: none; margin: 0; padding: 0; }
+.items li { display: grid; grid-template-columns: 52px 1fr; gap: 4px 14px; padding-block: 16px; border-bottom: 1px solid var(--line); align-items: start; }
+.items h3 { font-size: 17px; line-height: 1.3; font-weight: 600; }
+.items .th { grid-row: span 2; }
+.items .act { grid-column: 2; }
+.act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.th { display: block; width: 52px; height: 66px; border-radius: 5px; background: var(--soft); overflow: hidden; }
+.th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Editor */
+.ed { display: flex; flex-direction: column; height: var(--seen, 100dvh); }
+.etop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.etop .small { text-align: center; }
+.ebody { flex: 1; min-height: 0; overflow: hidden auto; }
+.ecol { max-width: 660px; margin: auto; padding-block: 24px 60px; }
+textarea { display: block; width: 100%; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: inherit; }
+textarea::placeholder { color: var(--mute); opacity: .75; }
+textarea.title { font: 700 32px/1.16 var(--serif); letter-spacing: -.015em; }
+textarea.sub { margin: 12px 0 22px; font: 400 19px/1.45 var(--serif); color: var(--mute); }
+.ProseMirror { min-height: 40vh; margin-top: 0; outline: 0; }
+.ProseMirror > :first-child { margin-top: 0; }
+.ProseMirror li p, .ProseMirror blockquote p:last-child { margin-bottom: 0; }
+.blank-doc > p::before { content: "Tulis di sini…"; float: left; height: 0; color: var(--mute); opacity: .75; pointer-events: none; }
+.ecol .about:empty { display: none; }
+.ecol .about .th { width: 44px; height: 62px; }
+.tools { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 6px 8px; border-top: 1px solid var(--line); background: var(--paper); }
+.tools button:not(.btn) { flex: 0 1 42px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: 500 19px var(--sans); cursor: pointer; }
+.tools .b { font-weight: 800; }
+.tools button.big:not(.btn) { font-size: 26px; line-height: 1; }
+.tools .i { font-style: italic; font-family: var(--serif); }
+.tools button[aria-pressed=true]:not(.btn) { background: var(--soft); box-shadow: inset 0 -3px var(--field); }
+.tools .btn { flex: none; margin-left: 6px; padding: 0 12px; white-space: nowrap; }
+
+/* Lembar */
+.sheet { width: 100%; max-width: 520px; max-height: min(85dvh, var(--seen, 85dvh)); margin: auto auto 0; padding: 22px 20px; border: 0; border-radius: 16px 16px 0 0; background: var(--paper); color: var(--ink); overflow: auto; }
+.sheet::backdrop { background: rgb(0 0 0 / .6); }
+.sheet[open] { display: grid; gap: 12px; }
+.sheet h2 { font-size: 21px; }
+.sheet form { display: grid; gap: 12px; }
+.sheet .find { grid-template-columns: 1fr auto; }
+.results { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; font: 400 16px/1.4 var(--sans); text-align: left; cursor: pointer; }
+.opt .small { display: block; }
+.opt .th { flex: none; width: 36px; height: 50px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.chk input { width: 20px; height: 20px; accent-color: var(--ink); }
+
+@media (hover: hover) {
+  .btn:hover:not(.pri), .opt:hover, .tools button:not(.btn):hover { background: var(--soft); }
+}
+@media (min-width: 760px) {
+  .abar { padding: 8px 40px; }
+  .acol { padding-block: 44px 72px; }
+  .acol h1 { font-size: 40px; }
+  .items li { grid-template-columns: 52px 1fr auto; align-items: center; }
+  .items .th { grid-row: auto; }
+  .items .act { grid-column: auto; margin: 0; }
+  .etop { padding: 10px 40px; }
+  .tools { order: 1; border-top: 0; border-bottom: 1px solid var(--line); }
+  .ebody { order: 2; }
+  textarea.title { font-size: 46px; }
+  textarea.sub { font-size: 22px; }
+  .sheet { margin: auto; padding: 28px; border-radius: 16px; }
+}

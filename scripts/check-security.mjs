@@ -8,6 +8,8 @@ const REPO = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const SKIP = new Set(['.git', 'node_modules', '.claude']);
 const TEXT = /\.(m?js|html|css|json|md|ps1|ya?ml|txt|svg)$|(^|\/)\.[^/]+$/;
 const STORAGE_FILE = 'src/kelola/storage.js';
+// Pustaka editor dari npm. Isinya dikunci dengan checksum di manifest.json dan diperiksa oleh tes.
+const VENDOR = 'src/kelola/vendor/';
 
 const HTML_SINKS = [
   /\.(inner|outer)HTML\b/, /insertAdjacentHTML/, /document\.write/, /createContextualFragment/, /\.srcdoc\b/,
@@ -30,7 +32,7 @@ export function checkFile(name, content) {
   const out = [];
   const inSrc = name.startsWith('src/');
   const inDist = name.startsWith('dist/');
-  const code = /\.(m?js|html|css)$/.test(name);
+  const code = /\.(m?js|html|css)$/.test(name) && !name.startsWith(VENDOR);
   content.split('\n').forEach((line, i) => {
     const add = why => out.push(`${name}:${i + 1}: ${why}`);
     if (TOKENS.some(re => re.test(line))) add('berisi token');

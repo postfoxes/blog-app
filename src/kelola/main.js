@@ -1,7 +1,33 @@
-// Titik masuk app Kelola. Isinya mulai dibuat di langkah 7.
+// Titik masuk app Kelola. Layar dipilih dari bagian alamat setelah "#".
+import { h } from './dom.js';
+import { listScreen } from './list.js';
+import { writeScreen } from './write.js';
+
 const app = document.getElementById('app');
-const title = document.createElement('h1');
-title.textContent = 'Kelola blog';
-const note = document.createElement('p');
-note.textContent = 'Editor belum tersedia.';
-app.append(title, note);
+let leave = async () => true;
+let shown = null;
+let queue = Promise.resolve();
+
+async function show() {
+  const hash = window.location.hash;
+  if (hash === shown) return;
+  if (!await leave()) { window.history.replaceState(null, '', shown); return; }
+  leave = async () => true;
+  shown = hash;
+  try {
+    const id = hash.match(/^#tulis\/([0-9A-Za-z-]{1,64})$/)?.[1];
+    leave = id ? await writeScreen(app, id) : await listScreen(app);
+  } catch (e) {
+    app.replaceChildren(h('main.w.acol', null, h('h1.wide', null, 'Kelola tidak bisa dibuka'),
+      h('p', null, `Penyimpanan browser tidak tersedia: ${e?.message || e}. Mode penyamaran di beberapa browser menutup penyimpanan ini.`)));
+  }
+}
+const go = () => { queue = queue.then(show); };
+
+// Papan ketik HP menutupi bagian bawah layar di beberapa browser. Tinggi layar yang terlihat dipakai supaya tombol format tidak tertutup.
+const view = window.visualViewport;
+const fit = () => document.documentElement.style.setProperty('--seen', `${view.height}px`);
+if (view) { view.addEventListener('resize', fit); fit(); }
+
+window.addEventListener('hashchange', go);
+go();

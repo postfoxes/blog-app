@@ -42,8 +42,20 @@ export async function renderSite(data, base = null) {
   for (const p of data.posts) files.set(`${postPath(p)}index.html`, postPage(p, ctx));
   for (const l of data.lists) files.set(`${listPath(l)}index.html`, listPage(l, ctx));
   for (const [name, bytes] of data.media) files.set(`media/${name}`, bytes);
+  files.set('kelola/isi.json', publishedIndex(data));
   if (base) files.set('404.html', notFoundPage(ctx));
   return files;
+}
+
+/** Daftar isi yang sudah terbit, dipakai app Kelola untuk menautkan review. Semuanya sudah publik. */
+function publishedIndex({ posts, reviews, lists }) {
+  const pick = (all, keys) => all.map(x => Object.fromEntries(keys.map(k => [k, x[k]])));
+  return `${JSON.stringify({
+    format: 'blog-index', version: 1,
+    posts: pick(posts, ['id', 'slug', 'title']),
+    reviews: pick(reviews, ['id', 'slug', 'title', 'titleId', 'cover', 'link']),
+    lists: pick(lists, ['id', 'slug', 'title']),
+  })}\n`;
 }
 
 /** Isi build.json: commit data dan commit kode yang sedang tayang. App Kelola membacanya untuk tahu kapan terbitan tampil. */
