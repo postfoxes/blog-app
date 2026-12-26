@@ -165,6 +165,10 @@ export const setBackup = value => writeSetting('cadangan', value);
 export const getMode = () => { const v = readSetting('mode'); return v === 'terang' || v === 'gelap' ? v : 'auto'; };
 export const setMode = value => writeSetting('mode', value === 'auto' ? null : value);
 
+/** Warna blog terakhir yang diketahui, supaya app langsung memakainya saat dibuka. */
+export const getTheme = () => readSetting('warna');
+export const setTheme = value => writeSetting('warna', value);
+
 /** Tindakan yang sudah dikirim ke GitHub tetapi mungkin belum tampil di blog. @returns {object[]} */
 export const getSent = () => { const v = readSetting('terkirim'); return Array.isArray(v) ? v : []; };
 export const putSent = entry => writeSetting('terkirim', [...getSent().filter(x => x.id !== entry.id), entry]);

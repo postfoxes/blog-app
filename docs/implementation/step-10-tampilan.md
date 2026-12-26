@@ -47,3 +47,7 @@ Menarik review dan List belum bisa dicoba di alamat publik, karena Cinescope bar
 - 147 tes otomatis, 5 tes di Edge, dan pemeriksaan keamanan lulus.
 - Di browser bawaan dengan GitHub tiruan, lebar 360 dan 1280 px: mengubah tampilan dan sematan, batal keluar, menarik review, menampilkannya lagi, dan pindah versi otomatis.
 - Belum diuji: GitHub sungguhan dan Safari.
+
+## Revisi 2026-12-26
+
+Atas permintaan user, tombol app Kelola memakai warna blog. Warnanya ikut berubah saat memilih di layar Tampilan, dan kembali bila perubahan dibuang. Warna terakhir disimpan di perangkat dengan kunci `bk.warna`.

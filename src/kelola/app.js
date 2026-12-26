@@ -2,10 +2,11 @@
 import { connectScreen } from './connect.js';
 import { h } from './dom.js';
 import { listScreen } from './list.js';
-import { lookScreen, applyMode } from './look.js';
+import { applyMode, applyTheme, lookScreen } from './look.js';
 import { writeScreen } from './write.js';
 
 applyMode();
+applyTheme();
 const app = document.getElementById('app');
 let leave = async () => true;
 let shown = null;

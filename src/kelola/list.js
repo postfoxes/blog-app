@@ -6,6 +6,7 @@ import { buildResult } from './github.js';
 import { blobOf } from './images.js';
 import { addDrafts, allDrafts, askPersist, cleanMedia, deleteDraft, dropSent, getBackup, getDraft, getGitHub, getMedia, getSent, putSent, saveDraft } from './storage.js';
 import { ago, alertSheet, bar, busySheet, button, confirmSheet, download, h, pickFile } from './dom.js';
+import { keepTheme } from './look.js';
 import { fetchPost, withdraw } from './publish.js';
 import { connection, needConnection, tell } from './session.js';
 import { hiddenItems, lookKey, setHidden } from './settings.js';
@@ -189,6 +190,8 @@ export async function listScreen(app) {
   async function draw(quiet = false) {
     const [drafts, index] = [await allDrafts(), await publishedIndex(quiet)];
     settle(index);
+    // Selama kiriman tampilan belum tayang, situs masih memuat warna lama.
+    if (index.site && !getSent().some(s => s.action === 'site')) keepTheme(index.site.theme);
     await loadWithdrawn(index.hidden ?? []);
     const sent = new Map(getSent().map(s => [s.id, s]));
     const key = JSON.stringify([drafts.map(d => [d.id, d.rev]), index, [...sent.values()], [...results], withdrawn, limit, last, backupOn(), last.busy ? 0 : getBackup()?.at]);

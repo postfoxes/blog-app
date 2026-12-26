@@ -1,6 +1,6 @@
 // Layar Tampilan: nama, perkenalan, warna, mode, dan sematan blog, serta mode app Kelola di perangkat ini.
 import { MODES, PINS_MAX, THEMES } from '../shared/data/site.js';
-import { getGitHub, getMode, putSent, setMode } from './storage.js';
+import { getGitHub, getMode, getTheme, putSent, setMode, setTheme } from './storage.js';
 import { alertSheet, bar, busySheet, button, choice, confirmSheet, h, sheet } from './dom.js';
 import { ConflictError } from './publish.js';
 import { connection, tell } from './session.js';
@@ -17,6 +17,12 @@ export function applyMode() {
   const mode = getMode();
   if (mode === 'auto') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = mode;
 }
+
+/** Tombol app Kelola memakai warna blog. @param {string} [theme] tanpa ini, warna terakhir yang diketahui */
+export function applyTheme(theme = getTheme()) {
+  document.documentElement.dataset.warna = THEMES.includes(theme) ? theme : THEMES[0];
+}
+export function keepTheme(theme) { setTheme(theme); applyTheme(); }
 
 /** @returns {Promise<{ type: string, id: string }|null>} */
 const pickPin = items => sheet('Tambah sematan', close => {
@@ -79,6 +85,7 @@ function blogForm(before, index) {
         const commit = await saveLook(await connection(), before, look, force);
         putSent({ id: 'tampilan', action: 'site', title: 'Tampilan blog', look: lookKey(look), commit, at: Date.now() });
         Object.assign(before, look);
+        keepTheme(look.theme);
         busy.close();
         window.location.hash = '';
         return;
@@ -97,7 +104,7 @@ function blogForm(before, index) {
     dirty: () => lookKey(look) !== lookKey(before),
     dom: h('div.form', null,
       input('title', 'Nama blog', 'input', 60), input('author', 'Nama penulis (boleh kosong)', 'input', 40), input('intro', 'Perkenalan', 'textarea', 500, 4),
-      choice('Warna', THEMES.map(t => [t, THEME_NAME[t], h('i', { 'data-warna': t })]), look.theme, v => { look.theme = v; refresh(); }),
+      choice('Warna', THEMES.map(t => [t, THEME_NAME[t], h('i', { 'data-warna': t })]), look.theme, v => { look.theme = v; applyTheme(v); refresh(); }),
       choice('Mode untuk pembaca', modes, look.mode, v => { look.mode = v; refresh(); }),
       h('div', { 'aria-label': 'Contoh tampilan', role: 'group' }, sample),
       pins, h('div.act', null, go)),
@@ -116,6 +123,7 @@ export async function lookScreen(app) {
   else {
     try {
       const [look, index] = await Promise.all([connection().then(env => loadLook(env.client)), publishedIndex(true)]);
+      keepTheme(look.theme);
       form = blogForm(look, index);
       blog.replaceChildren(form.dom);
     } catch (e) { blog.replaceChildren(h('p.bad', { role: 'alert' }, tell(e))); }
@@ -125,6 +133,7 @@ export async function lookScreen(app) {
   return async () => {
     if (form?.dirty() && !await confirmSheet('Buang perubahan tampilan?', 'Perubahan di layar ini belum diterbitkan.', 'Buang')) return false;
     window.removeEventListener('beforeunload', onLeave);
+    applyTheme();
     return true;
   };
 }
