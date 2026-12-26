@@ -2,7 +2,7 @@
 const { versi } = await (await fetch('/blog/kelola/versi.json')).json();
 const load = path => import(`/blog/kelola/v/${versi}/${path}`);
 const { prepare } = await load('kelola/images.js');
-const { addDrafts, cleanMedia, deleteDraft, getDraft, getMedia, saveDraft } = await load('kelola/storage.js');
+const { addDrafts, applySync, cleanMedia, deleteDraft, getDraft, getMedia, readSync, saveDraft } = await load('kelola/storage.js');
 const { mediaProblem } = await load('shared/data/media.js');
 const { newDraft } = await load('shared/data/draft.js');
 
@@ -103,6 +103,25 @@ await check('Gambar tersimpan bersama draf dan ikut hilang bila tak dipakai', as
   await deleteDraft('uji-2');
   await cleanMedia();
   same((await getMedia([picture.src])).size, 0);
+});
+
+await check('Hasil penyamaan draf diterapkan utuh, dan draf yang baru diubah tidak diganti', async () => {
+  const draft = title => ({ ...newDraft('uji-3', '2026-12-26T00:00:00.000Z'), title });
+  const { picture, files } = await prepare(await canvasFile(40, 40, 'image/png', c => c.fillRect(0, 0, 40, 40)));
+  const put = { type: 'put', id: 'uji-3', sha: 'a', draft: { ...draft('Dari cadangan'), cover: { src: picture.src, alt: '' } }, media: new Map(files), copyId: null };
+  await saveDraft(draft('Di sini'), new Map());
+  same((await applySync([{ ...put, expect: 0 }])).length, 0);
+  same((await getDraft('uji-3')).title, 'Di sini');
+  same((await applySync([{ ...put, expect: 1, copyId: 'uji-4' }])).length, 1);
+  same([(await getDraft('uji-3')).title, (await getDraft('uji-4')).title, (await getDraft('uji-4')).copy], ['Dari cadangan', 'Di sini', true]);
+  same((await getMedia([picture.src])).size, 1);
+  same((await readSync()).entries, [{ id: 'uji-3', sha: 'a', rev: 2 }]);
+  await deleteDraft('uji-3');
+  await deleteDraft('uji-4');
+  same(await readSync(), { drafts: [], entries: [{ id: 'uji-3', sha: 'a', rev: 2, deleted: true }] });
+  same((await applySync([{ type: 'forget', id: 'uji-3', expect: 0 }])).length, 1);
+  same((await readSync()).entries.length, 0);
+  await cleanMedia();
 });
 
 await fetch('hasil', { method: 'POST', body: JSON.stringify(results) });

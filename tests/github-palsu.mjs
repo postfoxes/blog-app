@@ -3,7 +3,7 @@ const b64 = bytes => { let s = ''; for (const b of bytes) s += String.fromCharCo
 const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 /** @param {Map<string, Uint8Array>} files isi awal repo */
-export function fakeGitHub(files, { write = true, isPrivate = false } = {}) {
+export function fakeGitHub(files, { write = true, isPrivate = false, repo = 'postfoxes/blog' } = {}) {
   const blobs = new Map();
   const trees = new Map();
   const commits = new Map();
@@ -16,7 +16,7 @@ export function fakeGitHub(files, { write = true, isPrivate = false } = {}) {
   const first = add(trees, new Map([...files].map(([p, b]) => [p, blob(b)])));
   const hub = {
     head: add(commits, { tree: first, parents: [], message: 'awal' }),
-    calls: [], beforePatch: null,
+    calls: [], beforePatch: null, isPrivate,
     files: () => new Map([...trees.get(commits.get(hub.head).tree)].map(([p, sha]) => [p, raw(blobs.get(sha))])),
     log: () => { const out = []; for (let c = hub.head; c; [c] = commits.get(c).parents) out.push(commits.get(c)); return out; },
     /** Commit dari penulis lain, misalnya Cinescope. */
@@ -31,9 +31,10 @@ export function fakeGitHub(files, { write = true, isPrivate = false } = {}) {
       const data = body && JSON.parse(body);
       if (headers.Authorization === 'Bearer salah') return json(401, {});
       if (path === '/user') return json(200, { id: 42, login: 'penulis', email: 'asli@example.com' });
-      const at = path.replace('/repos/postfoxes/blog', '');
-      if (at === path) return json(404, {});
-      if (at === '') return json(200, { private: isPrivate });
+      const root = `/repos/${repo}`;
+      if (path !== root && !path.startsWith(`${root}/`)) return json(404, {});
+      const at = path.slice(root.length);
+      if (at === '') return json(200, { private: hub.isPrivate });
       if (method !== 'GET' && !write) return json(403, {});
       if (at === '/git/ref/heads/main') return json(200, { object: { sha: hub.head } });
       if (method === 'GET' && at.startsWith('/git/commits/')) return json(200, { tree: { sha: commits.get(at.slice(13)).tree } });

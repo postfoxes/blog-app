@@ -8,9 +8,11 @@ import { createEditor } from './editor.js';
 import { saveExport } from './list.js';
 import { ConflictError, fetchPost, missing, publish, slugify } from './publish.js';
 import { connection, needConnection, tell } from './session.js';
+import { backupOn, hold, sync } from './sync.js';
 import { findReviews, publishedIndex, searchAnilist, searchTmdb, tmdbSeasons } from './titles.js';
 
 const SAVE_AFTER = 600;
+const BACKUP_EVERY = 60_000;
 const STILL = 'image/jpeg,image/png,image/webp';
 
 /** Kotak teks satu paragraf yang tingginya mengikuti isi. */
@@ -132,9 +134,10 @@ async function openPublished(app, id) {
 
 /** @param {boolean} published id ini milik tulisan yang sudah terbit */
 export async function writeScreen(app, id, published) {
+  hold(id);
   const saved = await getDraft(id);
   const fetched = !saved && published ? await openPublished(app, id) : null;
-  if (!saved && published && !fetched) return () => true;
+  if (!saved && published && !fetched) { hold(null); return () => true; }
   const draft = saved || fetched?.draft || { ...newDraft(id, new Date().toISOString()), rev: 0 };
   draft.cover ??= null;
   // Editor memegang semua gambarnya selama terbuka, sehingga Urungkan dan simpan ulang selalu punya isinya.
@@ -165,10 +168,11 @@ export async function writeScreen(app, id, published) {
       try {
         const saved = await saveDraft({ ...draft, updatedAt: new Date().toISOString() }, media);
         Object.assign(draft, { id: saved.id, rev: saved.rev });
+        hold(saved.id);
         if (saved.copied) {
           draft.base = null;
           window.history.replaceState(null, '', `#tulis/${saved.id}`);
-          alertSheet('Disimpan sebagai draf terpisah', 'Draf ini juga diubah atau dihapus di tab lain. Tulisan di layar ini disimpan sebagai draf baru, supaya tidak ada yang hilang.');
+          alertSheet('Disimpan sebagai draf terpisah', 'Draf ini juga diubah atau dihapus di tab atau perangkat lain. Tulisan di layar ini disimpan sebagai draf baru, supaya tidak ada yang hilang.');
         }
         if (!dirty) say('Draf tersimpan');
         if (!asked) { asked = true; askPersist(); }
@@ -296,7 +300,7 @@ export async function writeScreen(app, id, published) {
     if (action === 'export') { await flush(); collect(); await saveExport([draft], media); }
     if (action === 'delete' && await confirmSheet(...(draft.base
       ? ['Buang perubahan ini?', 'Perubahan hilang dari perangkat ini. Versi yang sudah terbit tetap ada di blog.', 'Buang']
-      : ['Hapus draf ini?', 'Draf hilang dari perangkat ini dan tidak bisa dikembalikan.', 'Hapus']))) {
+      : ['Hapus draf ini?', backupOn() ? 'Draf hilang dari perangkat ini, dari cadangan, dan dari perangkat lain.' : 'Draf hilang dari perangkat ini dan tidak bisa dikembalikan.', 'Hapus']))) {
       clearTimeout(timer);
       dirty = false;
       await saving;
@@ -349,7 +353,11 @@ export async function writeScreen(app, id, published) {
     }
   }
 
-  const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+  // Selama menulis, draf yang berubah dicadangkan berkala. Kegagalannya terlihat di daftar draf.
+  let backedUp = draft.rev;
+  const backUp = () => { if (backupOn() && draft.rev !== backedUp) { backedUp = draft.rev; sync(); } };
+  const backing = setInterval(backUp, BACKUP_EVERY);
+  const onHide = () => { if (document.visibilityState === 'hidden') flush().then(backUp); };
   const onLeave = e => { flush(); if (dirty) e.preventDefault(); };
   document.addEventListener('visibilitychange', onHide);
   window.addEventListener('pagehide', flush);
@@ -370,6 +378,8 @@ export async function writeScreen(app, id, published) {
   /** Dipanggil sebelum pindah layar. false berarti belum tersimpan, jadi layar ini harus tetap terbuka. */
   return async () => {
     if (!await flush() && !await confirmSheet('Perubahan belum tersimpan', 'Penyimpanan di perangkat ini gagal. Kalau keluar sekarang, perubahan terakhir hilang.', 'Tetap keluar')) return false;
+    clearInterval(backing);
+    hold(null);
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('pagehide', flush);
     window.removeEventListener('beforeunload', onLeave);

@@ -4,17 +4,19 @@ import { draftsMedia, exportDrafts, mergeDrafts, parseDrafts } from '../shared/d
 import { mediaOf } from '../shared/data/post.js';
 import { buildResult } from './github.js';
 import { blobOf } from './images.js';
-import { addDrafts, allDrafts, askPersist, cleanMedia, deleteDraft, dropSent, getDraft, getGitHub, getMedia, getSent, putSent, saveDraft } from './storage.js';
+import { addDrafts, allDrafts, askPersist, cleanMedia, deleteDraft, dropSent, getBackup, getDraft, getGitHub, getMedia, getSent, putSent, saveDraft } from './storage.js';
 import { ago, alertSheet, bar, busySheet, button, confirmSheet, download, h, pickFile } from './dom.js';
 import { fetchPost, withdraw } from './publish.js';
 import { connection, needConnection, tell } from './session.js';
 import { hiddenItems, lookKey, setHidden } from './settings.js';
+import { backupOn, last, sync } from './sync.js';
 import { publishedIndex } from './titles.js';
 
 const IMPORT_MAX = 300 * 1024 * 1024;
 const POLL = 10_000;
 // Hasil workflow dibaca tanpa token, dan GitHub membatasinya 60 kali per jam.
 const RESULT_EVERY = 40_000;
+const SYNC_EVERY = 60_000;
 const PAGE = 30;
 const FORGET_AFTER = 86_400_000;
 
@@ -124,6 +126,7 @@ export async function listScreen(app) {
   let timer = 0;
   let drawn = '';
   let limit = PAGE;
+  let tried = 0;
   const withdrawn = { key: '', items: [], why: '' };
 
   /** Judul yang ditarik tidak ada di situs, jadi dibaca dari repo. */
@@ -141,7 +144,7 @@ export async function listScreen(app) {
     h('main.w.acol', null, h('div.ahead', null, h('h1.wide', null, 'Isi blog'), link(`#tulis/${crypto.randomUUID()}`, 'Tulis baru', 'pri')), body)));
   document.title = 'Kelola blog';
 
-  const act = work => async () => { await work(); await draw(); };
+  const act = work => async () => { await work(); await draw(); backUp().catch(() => {}); };
   const doImport = async () => {
     const file = await pickFile('.json,application/json');
     if (!file) return;
@@ -152,13 +155,43 @@ export async function listScreen(app) {
     }
   };
 
+  async function backUp() {
+    if (!backupOn()) return;
+    const work = sync();
+    await draw(true);
+    await work;
+    await draw(true);
+  }
+  const autoBackUp = () => { if (Date.now() - tried >= SYNC_EVERY) { tried = Date.now(); backUp().catch(() => {}); } };
+
+  /** Yang perlu diketahui penulis, ditaruh paling atas. */
+  function backupAlerts() {
+    if (!backupOn()) return [];
+    const names = last.copied.map(t => `“${t}”`).join(', ');
+    return [
+      last.error && !last.busy && h('p.warn', null, `Cadangan draf gagal: ${last.error} Draf tetap ada di perangkat ini.`),
+      ...last.problems.map(p => h('p.warn', null, `Draf ini tidak disamakan. ${p}`)),
+      names && h('div.warn', null, h('p', null, `${names} diubah di dua perangkat, jadi keduanya disimpan. Versi perangkat ini ditandai “Salinan”. Pilih yang dipakai, lalu hapus yang lain.`),
+        h('div.act', null, button('Mengerti', () => { last.copied = []; draw(); }))),
+    ].filter(Boolean);
+  }
+
+  function backupNote() {
+    if (!backupOn()) return [h('h2', null, 'Pindahkan draf'),
+      h('p.small', null, 'Draf hanya tersimpan di browser ini. Menghapus data situs di browser juga menghapus draf. Aktifkan cadangan di ', h('a', { href: '#koneksi' }, 'Koneksi'), ', atau ekspor sesekali.')];
+    const { at } = getBackup();
+    return [h('h2', null, 'Cadangan draf'),
+      h('p.small', { role: 'status' }, last.busy ? 'Menyamakan draf…' : at ? `Terakhir disamakan ${ago(new Date(at).toISOString())}.` : 'Belum pernah disamakan.'),
+      h('div.act', null, button('Samakan sekarang', () => { tried = Date.now(); backUp(); }))];
+  }
+
   /** @param {boolean} [quiet] hanya menggambar bila ada yang berubah */
   async function draw(quiet = false) {
     const [drafts, index] = [await allDrafts(), await publishedIndex(quiet)];
     settle(index);
     await loadWithdrawn(index.hidden ?? []);
     const sent = new Map(getSent().map(s => [s.id, s]));
-    const key = JSON.stringify([drafts.map(d => [d.id, d.rev]), index, [...sent.values()], [...results], withdrawn, limit]);
+    const key = JSON.stringify([drafts.map(d => [d.id, d.rev]), index, [...sent.values()], [...results], withdrawn, limit, last, backupOn(), last.busy ? 0 : getBackup()?.at]);
     if (closed || (quiet && key === drawn)) return;
     drawn = key;
 
@@ -190,17 +223,17 @@ export async function listScreen(app) {
 
     const group = (name, rows) => (rows.length ? [h('h2', null, name), h('ul.items', null, ...rows)] : []);
     body.replaceChildren(
+      ...backupAlerts(),
       ...group('Perlu diperbarui', changes.map(d => draftRow(d, 'Tulisan · ada perubahan yang belum terbit', 'Lanjut mengubah'))),
       h('h2', null, 'Draf'),
-      fresh.length ? h('ul.items', null, ...fresh.map(d => draftRow(d, `Tulisan · diubah ${ago(d.updatedAt)}`, 'Lanjut menulis'))) : h('p.small', null, 'Belum ada draf.'),
+      fresh.length ? h('ul.items', null, ...fresh.map(d => draftRow(d, `${d.copy ? 'Salinan' : 'Tulisan'} · diubah ${ago(d.updatedAt)}`, 'Lanjut menulis'))) : h('p.small', null, 'Belum ada draf.'),
       ...group('Baru dikirim', waiting),
       ...group('Terbit', live),
       all.length > limit ? h('div.act', null, button(`Tampilkan lebih banyak (${all.length - limit})`, () => { limit += PAGE * 3; draw(); })) : '',
       ...group('Ditarik', gone),
       withdrawn.why ? h('p.small', null, withdrawn.why) : '',
       index.format ? '' : h('p.small', null, 'Daftar tulisan terbit tidak bisa dimuat. Periksa koneksi internet, lalu muat ulang.'),
-      h('h2', null, 'Pindahkan draf'),
-      h('p.small', null, 'Draf hanya tersimpan di browser ini. Menghapus data situs di browser juga menghapus draf, jadi ekspor sesekali.'),
+      ...backupNote(),
       h('div.act', null, drafts.length > 0 && button('Ekspor semua draf', () => saveExport(drafts)), button('Impor draf', act(doImport))));
     for (const url of covers.values()) URL.revokeObjectURL(url);
     covers = next;
@@ -219,11 +252,12 @@ export async function listScreen(app) {
     }
     if (!closed) timer = setTimeout(poll, POLL);
   }
-  const onVisible = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog')) draw(true).catch(() => {}); };
+  const onVisible = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog')) { draw(true).catch(() => {}); autoBackUp(); } };
 
   await draw();
   document.addEventListener('visibilitychange', onVisible);
   timer = setTimeout(poll, POLL);
+  autoBackUp();
   cleanMedia().catch(() => { /* dicoba lagi saat daftar dibuka berikutnya */ });
   return () => {
     closed = true;

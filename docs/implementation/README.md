@@ -19,8 +19,8 @@ Satu langkah dikerjakan, diuji, dan disetujui sebelum langkah berikutnya. Setiap
 | 7 | Editor dan draf di perangkat | Menulis, simpan otomatis, menautkan judul, ekspor dan impor | Tulis di HP, tutup browser, buka lagi; pindahkan lewat berkas | Selesai 2026-12-26 ([log](logs/step-07-editor-draf-log.md)) |
 | 8 | Gambar dan GIF | Sampul dan sisipan di tulisan, pengolahan di perangkat | Skrip memeriksa data lokasi hilang, GIF tetap bergerak, dan berkas palsu ditolak | Selesai 2026-12-26 ([log](logs/step-08-gambar-log.md)) |
 | 9 | Terbit dari app | Token, terbit, perbarui, tarik, peringatan riwayat | Terbitkan satu tulisan uji sampai tampil, lalu tarik | Selesai 2026-12-26 ([log](logs/step-09-terbit-log.md)) |
-| 10 | Halaman Kelola dan tampilan | Kelompok isi, menarik review dan List, perkenalan, sematan, pilihan warna, mode terang dan gelap, versi baru dimuat otomatis | Ubah warna dan sematan, terbitkan, lihat hasilnya | [Menunggu konfirmasi](step-10-tampilan.md) |
-| 11 | Cadangan draf | Repo privat, pindah perangkat, dua versi | Ubah draf yang sama di dua browser; keduanya harus tetap ada | Belum |
+| 10 | Halaman Kelola dan tampilan | Kelompok isi, menarik review dan List, perkenalan, sematan, pilihan warna, mode terang dan gelap, versi baru dimuat otomatis | Ubah warna dan sematan, terbitkan, lihat hasilnya | Selesai 2026-12-26 ([log](logs/step-10-tampilan-log.md)) |
+| 11 | Cadangan draf | Repo privat, pindah perangkat, dua versi | Ubah draf yang sama di dua browser; keduanya harus tetap ada | [Menunggu konfirmasi](step-11-cadangan.md) |
 | 12 | Menyambungkan Cinescope | Uji bersama setelah Cinescope selesai diubah | Kirim review dan List dari Cinescope sambil menerbitkan tulisan; tidak ada yang tertimpa | Belum |
 
 Perubahan Cinescope dikerjakan di sesi terpisah memakai [kontrak data](../kontrak-data-cinescope.md). Sesi itu bisa dimulai setelah langkah 2, karena bentuk datanya sudah teruji. Penyambungan sungguhan menunggu langkah 12.

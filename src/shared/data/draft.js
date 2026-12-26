@@ -1,6 +1,6 @@
 // Draf tulisan dan berkas ekspornya. Draf boleh belum lengkap; tulisan yang terbit diperiksa lebih ketat oleh post.js.
 import { fromBase64, toBase64 } from '../base64.js';
-import { bool, id, isObject, list, parseFile, stamp, text, unique } from './check.js';
+import { bool, id, isObject, list, parseFile, pattern, slug, stamp, text, unique } from './check.js';
 import { mediaProblem } from './media.js';
 import { block, mediaOf, postCover, titles } from './post.js';
 
@@ -8,6 +8,8 @@ export const FORMAT = 'blog-drafts';
 // Versi 1 belum mengenal sampul dan gambar.
 const VERSION = 2;
 const DRAFTS_MAX = 2000;
+
+const BACKUP = 'blog-draft-backup';
 
 const KEYS = ['id', 'title', 'subtitle', 'cover', 'titles', 'spoiler', 'body', 'createdAt', 'updatedAt'];
 
@@ -40,6 +42,34 @@ export function exportDrafts(drafts, media, now) {
   }, null, 1)}\n`;
 }
 
+const readDraft = (ctx, r, at, withCover = true) => ({
+  id: id(ctx, `${at}.id`, r.id),
+  title: text(ctx, `${at}.title`, r.title, { max: 1000, empty: true }),
+  subtitle: text(ctx, `${at}.subtitle`, r.subtitle, { max: 2000, empty: true }),
+  cover: postCover(ctx, `${at}.cover`, withCover ? r.cover : null),
+  titles: titles(ctx, `${at}.titles`, r.titles),
+  spoiler: bool(ctx, `${at}.spoiler`, r.spoiler),
+  body: list(ctx, `${at}.body`, r.body, { max: 2000 }, (b, where) => block(ctx, b, where, true)),
+  createdAt: stamp(ctx, `${at}.createdAt`, r.createdAt),
+  updatedAt: stamp(ctx, `${at}.updatedAt`, r.updatedAt),
+});
+
+/** Isi berkas cadangan satu draf. Gambarnya disimpan di berkas terpisah. `base`: versi terbit yang menjadi dasarnya. */
+export const backupJson = draft => `${JSON.stringify({
+  format: BACKUP, version: 1, base: draft.base ? { slug: draft.base.slug, sha: draft.base.sha } : null, copy: !!draft.copy, draft: cleanDraft(draft),
+}, null, 1)}\n`;
+
+/** @param {string} json @returns {{ draft: object }} @throws {import('./check.js').DataError} */
+export function parseBackup(json) {
+  const { ctx, raw } = parseFile('Cadangan draf', json, BACKUP, 1);
+  if (!isObject(raw.draft)) { ctx.fail('draft', 'harus objek'); ctx.done(); }
+  const draft = readDraft(ctx, raw.draft, 'draft');
+  if (raw.base !== null && !isObject(raw.base)) ctx.fail('base', 'harus objek atau null');
+  draft.base = isObject(raw.base) ? { slug: slug(ctx, 'base.slug', raw.base.slug), sha: pattern(ctx, 'base.sha', raw.base.sha, /^[0-9a-f]{40}$/, 'id tidak sah') } : null;
+  draft.copy = bool(ctx, 'copy', raw.copy);
+  return ctx.done({ draft });
+}
+
 /**
  * @param {string} json isi berkas ekspor
  * @returns {Promise<{ drafts: object[], media: Map<string, Uint8Array> }>}
@@ -47,17 +77,7 @@ export function exportDrafts(drafts, media, now) {
  */
 export async function parseDrafts(json) {
   const { ctx, raw } = parseFile('Berkas draf', json, FORMAT, VERSION, 1);
-  const drafts = list(ctx, 'drafts', raw.drafts, { max: DRAFTS_MAX }, (r, at) => ({
-    id: id(ctx, `${at}.id`, r.id),
-    title: text(ctx, `${at}.title`, r.title, { max: 1000, empty: true }),
-    subtitle: text(ctx, `${at}.subtitle`, r.subtitle, { max: 2000, empty: true }),
-    cover: postCover(ctx, `${at}.cover`, raw.version === 1 ? null : r.cover),
-    titles: titles(ctx, `${at}.titles`, r.titles),
-    spoiler: bool(ctx, `${at}.spoiler`, r.spoiler),
-    body: list(ctx, `${at}.body`, r.body, { max: 2000 }, (b, where) => block(ctx, b, where, true)),
-    createdAt: stamp(ctx, `${at}.createdAt`, r.createdAt),
-    updatedAt: stamp(ctx, `${at}.updatedAt`, r.updatedAt),
-  }));
+  const drafts = list(ctx, 'drafts', raw.drafts, { max: DRAFTS_MAX }, (r, at) => readDraft(ctx, r, at, raw.version !== 1));
   unique(ctx, 'drafts', drafts, 'id');
   ctx.done();
 

@@ -131,9 +131,10 @@ Versi HP belum terlihat, karena jendela Chrome tidak bisa dikecilkan ke lebar HP
 ## Draf
 
 - **Di perangkat:** IndexedDB `blogkelola`, tersimpan otomatis selama mengetik. App meminta penyimpanan persisten ke browser.
-- **Cadangan otomatis:** repo privat `blog-draf`, satu berkas per draf. App memeriksa bahwa repo itu benar-benar privat setiap kali akan menulis, dan menolak bila publik.
+- **Cadangan otomatis:** repo privat `blog-draf`, satu folder per draf berisi teks dan gambarnya. Diaktifkan di layar Koneksi (langkah 11). App memeriksa bahwa repo itu benar-benar privat setiap kali akan menulis, dan menolak bila publik.
 - **Pindah perangkat:** pasang token di perangkat baru, lalu draf diambil dari `blog-draf`.
 - **Draf yang diubah di dua perangkat:** keduanya disimpan. Versi kedua menjadi "salinan" dan pemilik memilih; app tidak menggabungkan sendiri.
+- **Menghapus draf** juga menghapusnya dari cadangan dan perangkat lain, kecuali di sana drafnya sudah diubah. Riwayat repo privat tetap menyimpannya.
 - **Cadangan manual:** ekspor dan impor satu berkas JSON, tanpa token di dalamnya. Ini berfungsi tanpa GitHub.
 - Mengubah tulisan yang sudah terbit membuat draf perubahan. Versi publik tidak berubah sampai diterbitkan ulang.
 

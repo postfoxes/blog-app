@@ -16,6 +16,15 @@ Bila perangkat hilang atau token bocor, buka <https://github.com/settings/person
 
 Yang bisa dilakukan token ini bila bocor: mengubah atau menghapus isi repo `blog`. Token tidak bisa mengubah kode, workflow, Cinescope, atau repo lain.
 
+## Cadangan draf (opsional)
+
+1. Buka <https://github.com/new>. Isi nama `blog-draf`, pilih **Private**, centang **Add README**, lalu buat reponya. Jangan pernah mengubahnya menjadi publik.
+2. Buka <https://github.com/settings/personal-access-tokens>, pilih token yang sudah dipakai app, lalu tambahkan `postfoxes/blog-draf` di **Repository access**. Izinnya tetap **Contents: Read and write**. Tokennya tidak berubah, jadi tidak perlu dipasang lagi.
+3. Di app Kelola, buka **Koneksi**, lalu tekan **Aktifkan cadangan**.
+4. Ulangi langkah 2 dan 3 untuk token dan app di perangkat lain.
+
+Setelah itu, token yang bocor juga bisa membaca dan menghapus cadangan draf.
+
 ## TMDB (opsional, untuk mencari film dan series)
 
 1. Masuk ke TMDB, lalu buka <https://www.themoviedb.org/settings/api>.

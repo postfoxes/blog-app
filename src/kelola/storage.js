@@ -6,15 +6,19 @@ const DB = 'blogkelola';
 const DRAFTS = 'drafts';
 // Gambar draf, dengan nama dari hash isinya. Satu gambar bisa dipakai beberapa draf.
 const MEDIA = 'media';
+// Keadaan setiap draf saat terakhir disamakan dengan cadangan: { id, sha, rev, deleted }. Berada di database yang sama
+// dengan draf, supaya keduanya selalu berubah atau hilang bersama.
+const SYNC = 'sync';
 
 let opening = null;
 
 function open() {
   opening ??= new Promise((done, fail) => {
-    const req = indexedDB.open(DB, 2);
+    const req = indexedDB.open(DB, 3);
     req.onupgradeneeded = e => {
       if (e.oldVersion < 1) req.result.createObjectStore(DRAFTS, { keyPath: 'id' });
       if (e.oldVersion < 2) req.result.createObjectStore(MEDIA);
+      if (e.oldVersion < 3) req.result.createObjectStore(SYNC, { keyPath: 'id' });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -33,11 +37,11 @@ function open() {
 async function transact(mode, work) {
   const db = await open();
   return new Promise((done, fail) => {
-    const tx = db.transaction([DRAFTS, MEDIA], mode, { durability: 'strict' });
+    const tx = db.transaction([DRAFTS, MEDIA, SYNC], mode, { durability: 'strict' });
     let result;
     tx.oncomplete = () => done(result);
     tx.onabort = () => fail(tx.error || new Error('Penyimpanan dibatalkan.'));
-    work(tx.objectStore(DRAFTS), value => { result = value; }, tx.objectStore(MEDIA));
+    work(tx.objectStore(DRAFTS), value => { result = value; }, tx.objectStore(MEDIA), tx.objectStore(SYNC));
   });
 }
 
@@ -79,7 +83,49 @@ export const saveDraft = (draft, media) => transact('readwrite', (store, set, me
   };
 });
 
-export const deleteDraft = id => transact('readwrite', store => { store.delete(id); });
+/** Menghapus draf. Bila draf itu sudah dicadangkan, penghapusannya dicatat supaya cadangannya ikut dihapus. */
+export const deleteDraft = id => transact('readwrite', (store, _, mediaStore, syncStore) => {
+  store.delete(id);
+  syncStore.get(id).onsuccess = e => { if (e.target.result) syncStore.put({ ...e.target.result, deleted: true }); };
+});
+
+export const readSync = () => transact('readonly', (store, set, _, syncStore) => {
+  const all = {};
+  set(all);
+  store.getAll().onsuccess = e => { all.drafts = e.target.result; };
+  syncStore.getAll().onsuccess = e => { all.entries = e.target.result; };
+});
+
+/**
+ * Menerapkan hasil penyamaan. Draf yang berubah sejak rencananya dibuat dilewati, dan diurus pada penyamaan berikutnya.
+ * @param {object[]} steps dari backup.js @returns {Promise<object[]>} langkah yang dijalankan
+ */
+export const applySync = steps => transact('readwrite', (store, set, mediaStore, syncStore) => {
+  const done = [];
+  set(done);
+  for (const s of steps) {
+    store.get(s.id).onsuccess = e => {
+      const local = e.target.result;
+      if (s.type === 'link') {
+        // Dihapus selama dikirim: catat sebagai dihapus, supaya cadangannya menyusul.
+        syncStore.put({ id: s.id, sha: s.sha, rev: s.rev, ...(!local && { deleted: true }) });
+      } else {
+        if ((local?.rev ?? 0) !== s.expect) return;
+        if (s.type === 'put') {
+          if (s.copyId) store.put({ ...local, id: s.copyId, base: null, copy: true, rev: 1 });
+          const rev = s.expect + 1;
+          store.put({ ...s.draft, rev });
+          putMedia(mediaStore, [s.draft], s.media);
+          syncStore.put({ id: s.id, sha: s.sha, rev });
+        } else {
+          if (s.type === 'delete') store.delete(s.id);
+          syncStore.delete(s.id);
+        }
+      }
+      done.push(s);
+    };
+  }
+});
 
 /** Menambah draf hasil impor beserta gambarnya. Semua masuk atau tidak sama sekali. */
 export const addDrafts = (drafts, media) => transact('readwrite', (store, _, mediaStore) => {
@@ -110,6 +156,10 @@ export const setGitHub = value => writeSetting('github', value);
 /** @returns {string|null} */
 export const getTmdb = () => readSetting('tmdb');
 export const setTmdb = value => writeSetting('tmdb', value);
+
+/** Cadangan draf aktif bila tidak null. @returns {{ at: number }|null} `at`: terakhir berhasil disamakan */
+export const getBackup = () => { const v = readSetting('cadangan'); return Number.isFinite(v?.at) ? v : null; };
+export const setBackup = value => writeSetting('cadangan', value);
 
 /** Mode app Kelola di perangkat ini. @returns {'auto'|'terang'|'gelap'} */
 export const getMode = () => { const v = readSetting('mode'); return v === 'terang' || v === 'gelap' ? v : 'auto'; };

@@ -1,7 +1,11 @@
-// Penghubung ke repo data blog. Token hanya dikirim di header ke api.github.com, dan tidak pernah masuk pesan galat.
+// Penghubung ke repo data blog dan repo cadangan draf. Token hanya dikirim di header ke api.github.com, dan tidak pernah masuk pesan galat.
 import { fromBase64, toBase64 } from '../shared/base64.js';
 
 export const REPO = 'postfoxes/blog';
+/** @typedef {{ repo: string, isPrivate: boolean, paths: string[] }} Target repo dan folder yang boleh ditulis */
+const BLOG = { repo: REPO, isPrivate: false, paths: ['blog/'] };
+/** Repo cadangan draf. Harus privat. */
+export const DRAFTS = { repo: 'postfoxes/blog-draf', isPrivate: true, paths: ['draf/', 'dihapus/'] };
 const API = 'https://api.github.com';
 const BRANCH = 'main';
 const TRIES = 3;
@@ -16,14 +20,17 @@ export class GitHubError extends Error {
 const REASONS = {
   401: 'Token ditolak GitHub. Mungkin sudah kedaluwarsa atau dihapus. Pasang token baru di Koneksi.',
   403: 'Token tidak punya izin yang diperlukan, atau GitHub sedang membatasi permintaan. Periksa izin token, lalu coba lagi nanti.',
-  404: `Repo ${REPO} tidak bisa dibuka dengan token ini.`,
   429: 'GitHub sedang membatasi permintaan. Coba lagi beberapa menit lagi.',
 };
 
 const encode = content => toBase64(typeof content === 'string' ? new TextEncoder().encode(content) : content);
 
-/** @param {string} token @param {typeof fetch} [send] */
-export function github(token, send = (...a) => fetch(...a)) {
+/** @param {string} token @param {typeof fetch} [send] @param {Target} [target] */
+export function github(token, send = (...a) => fetch(...a), { repo: name, isPrivate, paths } = BLOG) {
+  const reasons = {
+    ...REASONS, 404: `Repo ${name} tidak bisa dibuka dengan token ini. Periksa apakah repo itu ada dan dipilih di pengaturan token.`,
+    409: `Repo ${name} masih kosong. Tambahkan berkas README lewat situs GitHub.`,
+  };
   async function call(method, path, body) {
     let res;
     try {
@@ -33,10 +40,10 @@ export function github(token, send = (...a) => fetch(...a)) {
         body: body && JSON.stringify(body),
       });
     } catch { throw new GitHubError('GitHub tidak bisa dihubungi. Periksa koneksi internet.'); }
-    if (!res.ok) throw new GitHubError(REASONS[res.status] || `GitHub menjawab dengan galat ${res.status}. Coba lagi nanti.`, res.status);
+    if (!res.ok) throw new GitHubError(reasons[res.status] || `GitHub menjawab dengan galat ${res.status}. Coba lagi nanti.`, res.status);
     return res.json();
   }
-  const repo = (method, path, body) => call(method, `/repos/${REPO}${path}`, body);
+  const repo = (method, path, body) => call(method, `/repos/${name}${path}`, body);
   const makeBlob = async content => (await repo('POST', '/git/blobs', { content: encode(content), encoding: 'base64' })).sha;
 
   /** Isi satu berkas dari id blob-nya. */
@@ -57,6 +64,11 @@ export function github(token, send = (...a) => fetch(...a)) {
     return { commit, tree, files, bytes, read: path => readBlob(files.get(path)) };
   }
 
+  /** Draf tidak boleh sampai ke repo publik, jadi ini diperiksa lagi sebelum setiap penulisan. */
+  async function checkVisibility() {
+    if ((await repo('GET', '')).private !== isPrivate) throw new GitHubError(`Repo ${name} seharusnya ${isPrivate ? 'privat' : 'publik'}. App tidak akan menulis ke repo yang tidak sesuai.`);
+  }
+
   return {
     snapshot,
 
@@ -66,8 +78,8 @@ export function github(token, send = (...a) => fetch(...a)) {
      */
     async check() {
       const user = await call('GET', '/user');
-      const info = await repo('GET', '');
-      if (info.private !== false) throw new GitHubError(`Repo ${REPO} seharusnya publik. App tidak akan menulis ke repo yang tidak sesuai.`);
+      await checkVisibility();
+      if (isPrivate) await snapshot();
       // Satu-satunya cara memastikan izin tulis: membuat blob kosong yang tidak masuk ke commit mana pun.
       try { await makeBlob(''); } catch (e) {
         if (e.status === 403 || e.status === 404) throw new GitHubError('Token bisa membaca tetapi tidak bisa menulis. Beri izin Contents: Read and write.', e.status);
@@ -79,6 +91,7 @@ export function github(token, send = (...a) => fetch(...a)) {
     /**
      * Satu tindakan menjadi satu commit. `plan` dipanggil lagi dengan keadaan terbaru bila repo berubah di tengah jalan,
      * jadi berkas yang ditulis Cinescope tidak pernah tertimpa.
+     * Setelah berhasil, `state.written` memuat id blob setiap berkas yang ditulis.
      * @param {{ login: string, email: string }} who
      * @param {string} message pesan umum tanpa judul
      * @param {(state: object) => Promise<Map<string, string|Uint8Array|null>>} plan berkas yang ditulis; null menghapus
@@ -90,15 +103,17 @@ export function github(token, send = (...a) => fetch(...a)) {
       for (let i = 0; i < TRIES; i++) {
         const state = await snapshot();
         const changes = await plan(state);
-        for (const path of changes.keys()) if (!path.startsWith('blog/')) throw new Error('App ini hanya boleh menulis ke folder blog/.');
+        for (const path of changes.keys()) if (!paths.some(p => path.startsWith(p))) throw new Error(`App ini hanya boleh menulis ke folder ${paths.join(' dan ')}.`);
+        state.written = new Map();
         if (!changes.size) return state.commit;
+        if (isPrivate) await checkVisibility();
         const tree = [];
         let done = 0;
         for (const [path, content] of changes) {
           onUpload(done++, changes.size);
           const same = uploaded.get(path);
           const sha = content === null ? null : same?.content === content ? same.sha : await makeBlob(content);
-          if (sha) uploaded.set(path, { content, sha });
+          if (sha) { uploaded.set(path, { content, sha }); state.written.set(path, sha); }
           tree.push({ path, mode: '100644', type: 'blob', sha });
         }
         onUpload(done, changes.size);
@@ -112,7 +127,7 @@ export function github(token, send = (...a) => fetch(...a)) {
           if (e.status !== 409 && e.status !== 422) throw e;
         }
       }
-      throw new GitHubError('Isi blog terus berubah dari tempat lain. Tunggu sebentar, lalu coba lagi.');
+      throw new GitHubError('Isi repo terus berubah dari tempat lain. Tunggu sebentar, lalu coba lagi.');
     },
   };
 }

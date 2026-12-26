@@ -1,8 +1,9 @@
 // Layar Koneksi: token GitHub dan TMDB. Token yang sudah dipasang tidak pernah ditampilkan lagi.
-import { github, isToken, REPO } from './github.js';
+import { DRAFTS, github, isToken, REPO } from './github.js';
 import { getGitHub, getTmdb, setGitHub, setTmdb } from './storage.js';
 import { bar, button, confirmSheet, h } from './dom.js';
 import { tell } from './session.js';
+import { backupOn, turnOff, turnOn } from './sync.js';
 import { checkTmdb, isTmdbToken } from './titles.js';
 
 const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
@@ -33,6 +34,7 @@ async function showSpace(box) {
 
 export async function connectScreen(app) {
   const gitHub = h('section.card');
+  const backup = h('section.card');
   const tmdb = h('section.card');
 
   function drawGitHub() {
@@ -46,6 +48,7 @@ export async function connectScreen(app) {
         if (!await confirmSheet('Putuskan GitHub?', 'Token dihapus dari perangkat ini. Draf dan isi blog tidak berubah. Untuk mencabut tokennya, hapus juga di pengaturan GitHub.', 'Putuskan')) return;
         setGitHub(null);
         drawGitHub();
+        drawBackup();
       })),
     ] : [
       h('p', null, 'Diperlukan untuk menerbitkan, mengubah, dan menarik tulisan. Buat ', out('https://github.com/settings/personal-access-tokens/new', 'token fine-grained'), ' dengan pengaturan ini:'),
@@ -59,7 +62,37 @@ export async function connectScreen(app) {
         try { who = await github(token).check(); } catch (e) { throw new Error(tell(e)); }
         setGitHub({ token, ...who });
         drawGitHub();
+        drawBackup();
       }),
+    ]));
+  }
+
+  function drawBackup() {
+    const repo = h('b', null, DRAFTS.repo);
+    const wrong = h('p.wrong', { role: 'alert' });
+    const go = button('Aktifkan cadangan', async () => {
+      wrong.textContent = '';
+      go.disabled = true;
+      go.textContent = 'Memeriksa…';
+      try { await turnOn(); drawBackup(); return; } catch (e) { wrong.textContent = tell(e); }
+      go.disabled = false;
+      go.textContent = 'Aktifkan cadangan';
+    }, 'pri');
+    backup.replaceChildren(h('h2', null, 'Cadangan draf (opsional)'), ...(!getGitHub() ? [
+      h('p', null, 'Hubungkan GitHub dulu untuk mencadangkan draf dan melanjutkannya di perangkat lain.'),
+    ] : backupOn() ? [
+      h('p', null, 'Draf disamakan dengan repo privat ', repo, '. Aktifkan juga di perangkat lain untuk melanjutkan draf di sana.'),
+      h('div.act', null, button('Matikan', async () => {
+        if (!await confirmSheet('Matikan cadangan?', 'Draf di perangkat ini tidak lagi disamakan. Draf di sini dan di repo cadangan tidak berubah.', 'Matikan')) return;
+        turnOff();
+        drawBackup();
+      })),
+    ] : [
+      h('p', null, 'Draf disalin ke repo privat ', repo, ', supaya aman dan bisa dilanjutkan di perangkat lain. Sebelum mengaktifkan:'),
+      h('ul', null,
+        h('li', null, 'Buat repo ', out('https://github.com/new', 'di GitHub'), ' bernama ', h('b', null, DRAFTS.repo.split('/')[1]), ', pilih ', h('b', null, 'Private'), ', dan centang Add README'),
+        h('li', null, 'Tambahkan repo itu ke ', out('https://github.com/settings/personal-access-tokens', 'token yang sama'), ', di Repository access')),
+      wrong, h('div.act', null, go),
     ]));
   }
 
@@ -79,8 +112,9 @@ export async function connectScreen(app) {
   }
 
   drawGitHub();
+  drawBackup();
   drawTmdb();
-  app.replaceChildren(h('div', null, bar('koneksi'), h('main.w.acol', null, h('h1.wide', null, 'Koneksi'), gitHub, tmdb)));
+  app.replaceChildren(h('div', null, bar('koneksi'), h('main.w.acol', null, h('h1.wide', null, 'Koneksi'), gitHub, backup, tmdb)));
   document.title = 'Koneksi · Kelola blog';
   return () => true;
 }
