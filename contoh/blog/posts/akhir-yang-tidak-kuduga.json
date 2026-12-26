@@ -1,0 +1,23 @@
+{
+ "format": "blog-post",
+ "version": 1,
+ "id": "0000000b-3333-4333-8333-333333333333",
+ "slug": "akhir-yang-tidak-kuduga",
+ "title": "Akhir yang tidak kuduga",
+ "subtitle": null,
+ "cover": null,
+ "titles": [],
+ "spoiler": true,
+ "body": [
+  {
+   "type": "p",
+   "text": [
+    {
+     "t": "CONTOH-SPOILER: isi tulisan ini juga harus tertutup."
+    }
+   ]
+  }
+ ],
+ "publishedAt": "2026-12-09T08:00:00.000Z",
+ "updatedAt": "2026-12-10T08:00:00.000Z"
+}

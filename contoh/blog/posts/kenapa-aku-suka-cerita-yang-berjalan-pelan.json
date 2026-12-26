@@ -1,0 +1,146 @@
+{
+ "format": "blog-post",
+ "version": 1,
+ "id": "0000000a-3333-4333-8333-333333333333",
+ "slug": "kenapa-aku-suka-cerita-yang-berjalan-pelan",
+ "title": "Kenapa aku suka cerita yang berjalan pelan",
+ "subtitle": "Tentang anime yang berani membiarkan tokohnya diam, dan penonton yang belajar menunggu.",
+ "cover": {
+  "src": "1a0def88e7207861ac8c1b6088d5ff5a.webp",
+  "alt": "Deretan kursi bioskop kosong di depan layar yang menyala"
+ },
+ "titles": [
+  {
+   "titleId": "anilist:154587",
+   "title": "Sousou no Frieren",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-qQTzQnEJJ3oB.jpg",
+   "link": "https://anilist.co/anime/154587"
+  },
+  {
+   "titleId": "anilist:19",
+   "title": "MONSTER",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx19-gtMC64182sm4.jpg",
+   "link": "https://anilist.co/anime/19"
+  }
+ ],
+ "spoiler": false,
+ "body": [
+  {
+   "type": "p",
+   "text": [
+    {
+     "t": "Ada jenis cerita yang tidak terburu-buru sampai ke mana pun. Dulu aku mengira itu tanda penulisnya kehabisan bahan. Sekarang aku justru mencarinya."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "text": [
+    {
+     "t": "Aku mulai sadar waktu menonton "
+    },
+    {
+     "t": "Sousou no Frieren",
+     "href": "r/sousou-no-frieren-00000002/"
+    },
+    {
+     "t": ". Ada satu episode yang isinya hampir hanya "
+    },
+    {
+     "t": "menunggu matahari terbit",
+     "i": true
+    },
+    {
+     "t": "."
+    }
+   ]
+  },
+  {
+   "type": "gif",
+   "src": "c4c88d67a2def0cc2514dae94989b821.gif",
+   "still": "e2e468bace1f71947dda5c4666ee04fb.webp",
+   "alt": "Hujan turun di jendela, lampu kota buram di belakangnya",
+   "caption": "Adegan hujan yang ditahan lebih lama dari perlunya.",
+   "width": 480,
+   "height": 270
+  },
+  {
+   "type": "h2",
+   "text": [
+    {
+     "t": "Diam juga bagian dari cerita"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "text": [
+    {
+     "t": "Adegan sunyi memberi waktu untuk "
+    },
+    {
+     "t": "mengingat adegan sebelumnya",
+     "b": true
+    },
+    {
+     "t": "."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": [
+    {
+     "t": "Cerita yang pelan tidak meminta kesabaran. Ia meminta perhatian."
+    }
+   ]
+  },
+  {
+   "type": "ul",
+   "items": [
+    [
+     {
+      "t": "Percakapan yang tidak diselesaikan."
+     }
+    ],
+    [
+     {
+      "t": "Ruangan kosong yang ditahan dua detik lebih lama."
+     }
+    ]
+   ]
+  },
+  {
+   "type": "ol",
+   "items": [
+    [
+     {
+      "t": "Tonton sekali tanpa jeda."
+     }
+    ],
+    [
+     {
+      "t": "Tonton lagi seminggu kemudian."
+     }
+    ]
+   ]
+  },
+  {
+   "type": "p",
+   "text": [
+    {
+     "t": "Data judul berasal dari "
+    },
+    {
+     "t": "AniList",
+     "href": "https://anilist.co/"
+    },
+    {
+     "t": "."
+    }
+   ]
+  }
+ ],
+ "publishedAt": "2026-12-24T08:00:00.000Z",
+ "updatedAt": "2026-12-24T08:00:00.000Z"
+}

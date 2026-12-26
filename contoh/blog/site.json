@@ -1,9 +1,14 @@
 {
-  "format": "blog-site",
-  "version": 1,
-  "title": "Catatan Tontonan",
-  "author": "Nama kamu",
-  "intro": "Tempatku menulis tentang film, series, dan anime setelah layarnya mati.",
-  "theme": "kuning",
-  "pinned": []
+ "format": "blog-site",
+ "version": 1,
+ "title": "Catatan Tontonan",
+ "author": "Nama kamu",
+ "intro": "Tempatku menulis tentang film, series, dan anime setelah layarnya mati.",
+ "theme": "kuning",
+ "pinned": [
+  {
+   "type": "post",
+   "id": "0000000a-3333-4333-8333-333333333333"
+  }
+ ]
 }

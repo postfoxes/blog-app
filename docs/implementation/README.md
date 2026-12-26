@@ -10,8 +10,8 @@ Satu langkah dikerjakan, diuji, dan disetujui sebelum langkah berikutnya. Setiap
 
 | # | Langkah | Hasil | Cara menguji | Status |
 |---|---|---|---|---|
-| 1 | Fondasi | Repo git, server lokal, kerangka tes, pemeriksaan keamanan (kunci `cs.*`, token, skrip luar) | Skrip: semua tes lulus, halaman kosong terbuka di localhost | [Menunggu konfirmasi](step-01-fondasi.md) |
-| 2 | Data dan validasi | Validator keempat jenis berkas, contoh data wajar dan data jahat | Skrip: data wajar diterima, setiap data jahat ditolak dengan alasan | Belum |
+| 1 | Fondasi | Repo git, server lokal, kerangka tes, pemeriksaan keamanan (kunci `cs.*`, token, skrip luar) | Skrip: semua tes lulus, halaman kosong terbuka di localhost | Selesai 2026-12-26 ([log](logs/step-01-fondasi-log.md)) |
+| 2 | Data dan validasi | Validator keempat jenis berkas, contoh data wajar dan data jahat | Skrip: data wajar diterima, setiap data jahat ditolak dengan alasan | [Menunggu konfirmasi](step-02-validasi.md) |
 | 3 | Halaman review | Halaman review dari contoh data, termasuk tanpa rating, tanpa sampul, dan spoiler | Buka di 360 px dan desktop, bandingkan dengan contoh tampilan | Belum |
 | 4 | Halaman tulisan dan List | Kedua jenis halaman, dengan tautan ke review | Sama seperti langkah 3 | Belum |
 | 5 | Halaman depan dan arsip | Perkenalan, sematan, kartu per jenis, pratinjau tautan | Skrip memeriksa teks spoiler tidak ada di halaman depan dan deskripsi tautan | Belum |

@@ -96,7 +96,7 @@ Format berkas Cinescope ada di [kontrak data](../kontrak-data-cinescope.md).
 }
 ```
 
-`cover` boleh `null`. Isi disimpan sebagai blok, bukan HTML. Hanya jenis blok di atas yang dikenal, dan tautan hanya boleh `https:`. Lama baca dihitung saat halaman dibuat (200 kata per menit, minimal 1 menit). Slug tidak berubah setelah terbit, walaupun judul diganti.
+`cover` boleh `null`. Isi disimpan sebagai blok, bukan HTML. Hanya jenis blok di atas yang dikenal. Tautan hanya boleh `https:`, atau tautan dalam blog berbentuk `r/<slug>/`, `t/<slug>/`, dan `l/<slug>/` (ditambahkan di [langkah 2](../implementation/step-02-validasi.md)). Lama baca dihitung saat halaman dibuat (200 kata per menit, minimal 1 menit). Slug tidak berubah setelah terbit, walaupun judul diganti.
 
 ## Alamat halaman
 

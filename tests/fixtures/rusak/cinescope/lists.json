@@ -1,0 +1,1 @@
+{ "format": "cinescope-lists", "version": 1, "lists": [ { "id": "a", "slug": "a", "title": "a", "kind": "ranked", "showRatings": false, "items": [ { "titleId": "anilist:437", "kind": "anime", "title": "x", "sub": null, "meta": "", "cover": null, "link": null, "rating": 85 } ], "publishedAt": "2026-12-01T00:00:00Z", "updatedAt": "2026-12-01T00:00:00Z" } ] }

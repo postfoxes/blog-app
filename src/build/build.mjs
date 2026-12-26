@@ -2,7 +2,9 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadData } from '../shared/data/load.js';
 import { esc } from '../shared/escape.js';
+import { diskSource } from './disk.mjs';
 import { page } from './page.mjs';
 
 const SRC = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -31,8 +33,8 @@ async function addFolder(files, from, prefix) {
   }
 }
 
-/** Situs dari isi blog/site.json. @returns {Promise<Map<string, string | Buffer>>} jalan berkas ke isinya */
-export async function renderSite(site) {
+/** @param {Awaited<ReturnType<typeof loadData>>} data @returns {Promise<Map<string, string | Buffer>>} jalan berkas ke isinya */
+export async function renderSite({ site }) {
   const files = new Map();
   await addFolder(files, join(SRC, 'public'), '');
   await addFolder(files, join(SRC, 'kelola'), 'kelola/');
@@ -42,7 +44,7 @@ export async function renderSite(site) {
 }
 
 export async function render(dataDir) {
-  return renderSite(JSON.parse(await readFile(join(dataDir, 'blog', 'site.json'), 'utf8')));
+  return renderSite(await loadData(diskSource(dataDir)));
 }
 
 async function previousFiles(out) {

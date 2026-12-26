@@ -78,7 +78,7 @@ Perbedaan dari versi 1:
 | `id` | `^[A-Za-z0-9-]{1,64}$`, unik |
 | `slug` | `^[a-z0-9]+(?:-[a-z0-9]+)*$`, maksimal 80, unik, tetap setelah terbit |
 | `titleId` | `anilist:<n>`, `tmdb-movie:<n>`, `tmdb-tv:<n>:<musim>`, atau `manual:<uuid>` |
-| `kind` | `anime`, `film`, atau `series` |
+| `kind` | `anime`, `film`, atau `series`; harus cocok dengan awalan `titleId` (`anilist` = `anime`, `tmdb-movie` = `film`, `tmdb-tv` = `series`; `manual` bebas) |
 | `title` | teks, wajib, maksimal 600 |
 | `sub` | teks maksimal 500, atau `null` |
 | `meta` | teks maksimal 200, boleh kosong |
@@ -91,6 +91,8 @@ Perbedaan dari versi 1:
 | `watchedOn` | `YYYY-MM-DD` |
 | `review` | teks biasa, wajib, maksimal 10.000 |
 | `publishedAt`, `updatedAt` | ISO 8601 |
+
+**Semua kolom wajib ada**, termasuk yang bernilai `null` atau `false`. Kolom yang hilang membuat blog menolak seluruh berkas. Waktu ISO 8601 harus menyebut zona (`Z` atau `+07:00`).
 
 Paling banyak 5.000 post. Urutan di berkas bebas; blog mengurutkan menurut `publishedAt`.
 
@@ -136,6 +138,14 @@ Paling banyak 5.000 post. Urutan di berkas bebas; blog mengurutkan menurut `publ
 - Bila hidup: `showRatings` bernilai `true` dan setiap item punya `rating` (10–100 atau `null`). Sebelum terbit, Cinescope menyebutkan berapa rating yang berasal dari catatan yang reviewnya tidak diterbitkan.
 - Blog menolak berkas yang punya `rating` sementara `showRatings` bernilai `false`. Ini pengaman kedua: saat ditolak, datanya sudah ada di riwayat publik. Pencegahan utama tetap tes di Cinescope.
 - Bila sebuah judul di List punya review yang terbit, blog menautkannya lewat `titleId`. Bila ada beberapa review, yang dipakai adalah `watchedOn` terbaru.
+
+## Contoh dan pemeriksa
+
+Repo `blog-app` (folder `D:\blog`) berisi contoh yang lolos pemeriksaan: `contoh/cinescope/reviews.json` dan `contoh/cinescope/lists.json`. Salin keduanya sebagai data tes di Cinescope. Untuk memeriksa hasil Cinescope, taruh berkasnya di folder dengan susunan yang sama seperti `contoh/` (termasuk `blog/site.json`), lalu jalankan dari `D:\blog`:
+
+```powershell
+node scripts/check-data.mjs C:\folder\hasil
+```
 
 ## Alamat halaman
 
