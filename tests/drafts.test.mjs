@@ -103,7 +103,7 @@ test('jawaban AniList disaring', () => {
 test('indeks isi terbit untuk Kelola tidak memuat teks atau rating', async () => {
   const index = JSON.parse((await render('contoh')).get('kelola/isi.json'));
   assert.equal(index.reviews.length, 7);
-  assert.deepEqual(Object.keys(index.reviews[0]), ['id', 'slug', 'title', 'titleId', 'cover', 'link']);
+  assert.deepEqual(Object.keys(index.reviews[0]), ['id', 'slug', 'title', 'titleId', 'cover', 'link', 'publishedAt']);
   assert.deepEqual(findReviews(index.reviews, 'no fri').map(r => r.title), ['Sousou no Frieren']);
 });
 

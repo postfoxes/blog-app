@@ -52,11 +52,20 @@ export function busySheet(text) {
   return { say: t => { line.textContent = t; }, close: () => dialog.remove() };
 }
 
+/** Pilihan satu dari beberapa. `items`: [nilai, nama, isi tambahan]. */
+export function choice(label, items, value, onpick) {
+  const buttons = items.map(([v, name, extra]) => h('button', {
+    type: 'button', 'aria-pressed': String(v === value),
+    onclick: () => { buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(items[i][0] === v))); onpick(v); },
+  }, extra, name));
+  return h('fieldset', null, h('legend', null, label), h('div.sw', null, ...buttons));
+}
+
 /** Bilah atas dengan menu Kelola. */
 export function bar(current) {
   const item = (id, href, label) => h('a', { href, 'aria-current': id === current && 'page' }, label);
   return h('div.abar', null, h('a.wide', { href: '#' }, 'Kelola'),
-    h('nav', { 'aria-label': 'Menu' }, item('isi', '#', 'Isi'), item('koneksi', '#koneksi', 'Koneksi'), h('a', { href: '../' }, 'Lihat blog')));
+    h('nav', { 'aria-label': 'Menu' }, item('isi', '#', 'Isi'), item('tampilan', '#tampilan', 'Tampilan'), item('koneksi', '#koneksi', 'Koneksi'), h('a', { href: '../' }, 'Blog')));
 }
 
 /** Membuka pemilih berkas. Selesai dengan null bila dibatalkan. */

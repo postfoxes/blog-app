@@ -12,7 +12,7 @@ test('esc mengamankan isi elemen dan atribut', () => {
 
 test('situs contoh lengkap, dan halamannya lolos pemeriksaan keamanan', async () => {
   const files = await render('contoh');
-  for (const f of ['index.html', 'style.css', 'fonts/archivo-latin-var.woff2', 'fonts/LICENSE.txt', 'kelola/index.html', 'kelola/main.js', 'shared/escape.js']) {
+  for (const f of ['index.html', 'style.css', 'fonts/archivo-latin-var.woff2', 'fonts/LICENSE.txt', 'kelola/index.html', 'kelola/main.js', 'kelola/kelola.css']) {
     assert.ok(files.has(f), f);
   }
   assert.deepEqual(checkFile('dist/index.html', files.get('index.html')), []);

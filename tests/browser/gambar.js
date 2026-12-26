@@ -1,8 +1,10 @@
 // Dijalankan di browser sungguhan oleh scripts/test-browser.mjs, karena mengolah gambar membutuhkan canvas dan IndexedDB.
-import { prepare } from '/blog/kelola/images.js';
-import { addDrafts, cleanMedia, deleteDraft, getDraft, getMedia, saveDraft } from '/blog/kelola/storage.js';
-import { mediaProblem } from '/blog/shared/data/media.js';
-import { newDraft } from '/blog/shared/data/draft.js';
+const { versi } = await (await fetch('/blog/kelola/versi.json')).json();
+const load = path => import(`/blog/kelola/v/${versi}/${path}`);
+const { prepare } = await load('kelola/images.js');
+const { addDrafts, cleanMedia, deleteDraft, getDraft, getMedia, saveDraft } = await load('kelola/storage.js');
+const { mediaProblem } = await load('shared/data/media.js');
+const { newDraft } = await load('shared/data/draft.js');
 
 const results = [];
 const same = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} bukan ${JSON.stringify(b)}`); };

@@ -11,7 +11,7 @@ input:not([type=checkbox]) { display: block; width: 100%; min-height: 46px; padd
 .abar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; padding: 4px 20px; border-bottom: 1px solid var(--line); }
 .abar a { min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; text-decoration: none; }
 .abar .wide { font-size: 18px; }
-.abar nav { display: flex; gap: 18px; }
+.abar nav { display: flex; gap: 16px; }
 .abar [aria-current] { font-weight: 700; box-shadow: inset 0 -3px var(--field); }
 .acol { max-width: 900px; padding-block: 24px 48px; }
 .acol h1 { font-size: 28px; }
@@ -25,6 +25,26 @@ input:not([type=checkbox]) { display: block; width: 100%; min-height: 46px; padd
 .act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .th { display: block; width: 52px; height: 66px; border-radius: 5px; background: var(--soft); overflow: hidden; }
 .th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Tampilan */
+.form { display: grid; gap: 18px; margin-top: 12px; }
+.form label { display: grid; gap: 6px; font-weight: 600; }
+.form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: 400 16px/1.5 var(--sans); resize: vertical; }
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 600; }
+.sw { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sw button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; font: 600 15px var(--sans); cursor: pointer; }
+.sw i { width: 28px; height: 28px; margin-left: -6px; border-radius: 5px; background: var(--field); }
+.sw i[data-warna=kuning], .sample[data-warna=kuning] { --field: #ffd23f; }
+.sw [aria-pressed=true] { box-shadow: 0 0 0 2px var(--ink); }
+.sample { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.sample > div { padding: 18px; }
+.sample .paper { background: var(--paper); color: var(--ink); }
+.sample .wide { font-size: 24px; }
+.sample p { margin-top: 6px; }
+.items.pins li { grid-template-columns: 1fr auto; }
+.items.pins .act { grid-column: auto; margin: 0; }
+.btn:disabled { opacity: .5; cursor: default; }
 
 /* Koneksi */
 .card { margin-top: 24px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
@@ -41,7 +61,7 @@ input:not([type=checkbox]) { display: block; width: 100%; min-height: 46px; padd
 .etop .more { padding: 0; width: 44px; flex: none; font-size: 20px; }
 .ebody { flex: 1; min-height: 0; overflow: hidden auto; }
 .ecol { max-width: 660px; margin: auto; padding-block: 24px 60px; }
-textarea { display: block; width: 100%; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: inherit; }
+.ecol textarea { display: block; width: 100%; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: inherit; }
 textarea::placeholder { color: var(--mute); opacity: .75; }
 textarea.title { font: 700 32px/1.16 var(--serif); letter-spacing: -.015em; }
 textarea.sub { margin: 12px 0 22px; font: 400 19px/1.45 var(--serif); color: var(--mute); }

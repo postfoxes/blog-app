@@ -4,22 +4,24 @@ import { draftsMedia, exportDrafts, mergeDrafts, parseDrafts } from '../shared/d
 import { mediaOf } from '../shared/data/post.js';
 import { buildResult } from './github.js';
 import { blobOf } from './images.js';
-import { addDrafts, allDrafts, askPersist, cleanMedia, deleteDraft, dropSent, getDraft, getMedia, getSent, putSent, saveDraft } from './storage.js';
+import { addDrafts, allDrafts, askPersist, cleanMedia, deleteDraft, dropSent, getDraft, getGitHub, getMedia, getSent, putSent, saveDraft } from './storage.js';
 import { ago, alertSheet, bar, busySheet, button, confirmSheet, download, h, pickFile } from './dom.js';
 import { fetchPost, withdraw } from './publish.js';
 import { connection, needConnection, tell } from './session.js';
+import { hiddenItems, lookKey, setHidden } from './settings.js';
 import { publishedIndex } from './titles.js';
 
 const IMPORT_MAX = 300 * 1024 * 1024;
 const POLL = 10_000;
 // Hasil workflow dibaca tanpa token, dan GitHub membatasinya 60 kali per jam.
 const RESULT_EVERY = 40_000;
+const PAGE = 30;
 const FORGET_AFTER = 86_400_000;
 
-function row({ title, note, bad, cover }, ...actions) {
+function row({ title, note, bad, cover, plain }, ...actions) {
   return h('li', null,
     h('div.th', null, cover && h('img', { src: cover, alt: '', loading: 'lazy' })),
-    h('div', null, h('h3.lit', null, title.trim() || 'Tanpa judul'), h(`p.small${bad ? '.bad' : ''}`, null, note)),
+    h('div', null, h(plain ? 'h3' : 'h3.lit', null, title.trim() || 'Tanpa judul'), h(`p.small${bad ? '.bad' : ''}`, null, note)),
     actions.some(Boolean) && h('div.act', null, ...actions));
 }
 const link = (href, label, cls = '') => h(`a.btn${cls && `.${cls}`}`, { href }, label);
@@ -69,6 +71,32 @@ async function withdrawPost(post) {
   busy.close();
 }
 
+const NAME = { post: 'Tulisan', review: 'Review', list: 'List' };
+
+/** Menarik review atau List, atau menampilkannya lagi. */
+async function toggle(x, hide) {
+  if (!await needConnection()) return;
+  if (hide && !await confirmSheet(`Tarik ${x.type === 'review' ? 'review' : 'List'} ini?`, `“${x.title}” hilang dari blog. Kamu bisa menampilkannya lagi dari sini.`, 'Tarik',
+    'Isinya masih ada di data publik. Untuk menghapusnya dari sana, tarik juga dari Cinescope. Riwayat repo tetap menyimpannya.')) return;
+  const busy = busySheet(hide ? 'Menarik…' : 'Menampilkan lagi…');
+  try {
+    const commit = await setHidden(await connection(), x.type, x.id, hide);
+    putSent({ id: x.id, action: hide ? 'hide' : 'show', type: x.type, title: x.title, commit, at: Date.now() });
+  } catch (e) {
+    busy.close();
+    await alertSheet(hide ? 'Tidak ditarik' : 'Tidak ditampilkan', tell(e));
+  }
+  busy.close();
+}
+
+const PROGRESS = {
+  publish: ['Sedang diproses', 'Terkirim, tetapi halamannya gagal dibuat'],
+  site: ['Sedang diproses', 'Terkirim, tetapi halamannya gagal dibuat'],
+  show: ['Sedang ditampilkan lagi', 'Terkirim, tetapi halamannya gagal dibuat'],
+  withdraw: ['Sedang ditarik', 'Gagal ditarik dari halaman blog'],
+  hide: ['Sedang ditarik', 'Gagal ditarik dari halaman blog'],
+};
+
 /** Alamat sementara untuk sampul draf dari gambar sendiri. */
 async function coverUrls(drafts) {
   const own = drafts.filter(d => d.cover && mediaOf({ body: [], cover: d.cover }).length);
@@ -79,8 +107,11 @@ async function coverUrls(drafts) {
 /** Membuang catatan kiriman yang hasilnya sudah terlihat di blog. */
 function settle(index) {
   for (const s of getSent()) {
-    const live = index.posts.find(p => p.id === s.id);
-    const seen = index.format && (s.action === 'withdraw' ? !live : live?.updatedAt >= s.updatedAt);
+    const live = [...index.posts, ...index.reviews, ...index.lists].find(x => x.id === s.id);
+    const seen = index.format && {
+      publish: () => live?.updatedAt >= s.updatedAt, withdraw: () => !live, hide: () => !live, show: () => !!live,
+      site: () => !!index.site && lookKey(index.site) === s.look,
+    }[s.action]?.();
     if (seen || Date.now() - s.at > FORGET_AFTER) dropSent(s.id);
   }
 }
@@ -92,6 +123,18 @@ export async function listScreen(app) {
   let closed = false;
   let timer = 0;
   let drawn = '';
+  let limit = PAGE;
+  const withdrawn = { key: '', items: [], why: '' };
+
+  /** Judul yang ditarik tidak ada di situs, jadi dibaca dari repo. */
+  async function loadWithdrawn(hidden) {
+    const key = JSON.stringify(hidden);
+    if (key === withdrawn.key && !withdrawn.why) return;
+    Object.assign(withdrawn, { key, items: [], why: '' });
+    if (!hidden.length) return;
+    if (!getGitHub()) { withdrawn.why = `${hidden.length} review atau List ditarik. Hubungkan GitHub untuk menampilkannya lagi.`; return; }
+    try { withdrawn.items = await hiddenItems((await connection()).client); } catch (e) { withdrawn.why = tell(e); }
+  }
 
   const body = h('div');
   app.replaceChildren(h('div', null, bar('isi'),
@@ -113,8 +156,9 @@ export async function listScreen(app) {
   async function draw(quiet = false) {
     const [drafts, index] = [await allDrafts(), await publishedIndex(quiet)];
     settle(index);
+    await loadWithdrawn(index.hidden ?? []);
     const sent = new Map(getSent().map(s => [s.id, s]));
-    const key = JSON.stringify([drafts.map(d => [d.id, d.rev]), index, [...sent.values()], [...results]]);
+    const key = JSON.stringify([drafts.map(d => [d.id, d.rev]), index, [...sent.values()], [...results], withdrawn, limit]);
     if (closed || (quiet && key === drawn)) return;
     drawn = key;
 
@@ -130,13 +174,19 @@ export async function listScreen(app) {
     const waiting = [...sent.values()].reverse().map(s => {
       const { state, url } = results.get(s.id) || {};
       const failed = state === 'failed';
-      const note = failed ? `${s.action === 'publish' ? 'Terkirim, tetapi halamannya gagal dibuat' : 'Gagal ditarik dari halaman blog'}. Blog masih menampilkan versi sebelumnya.`
-        : state === 'done' ? 'Selesai diproses, tampil sebentar lagi' : `Sedang ${s.action === 'publish' ? 'diproses' : 'ditarik'}, biasanya sekitar satu menit`;
+      const [doing, broken] = PROGRESS[s.action] || PROGRESS.publish;
+      const note = failed ? `${broken}. Blog masih menampilkan versi sebelumnya.`
+        : state === 'done' ? 'Selesai diproses, tampil sebentar lagi' : `${doing}, biasanya sekitar satu menit`;
       return row({ title: s.title, note, bad: failed }, failed && url && h('a.btn', { href: url, target: '_blank', rel: 'noopener' }, 'Lihat penyebabnya'), s.action === 'publish' && !changed.has(s.id) && link(`#ubah/${s.id}`, 'Ubah'));
     });
-    const live = index.posts.filter(p => !sent.has(p.id)).map(p => row(
+    const typed = (all, type) => all.filter(x => !sent.has(x.id)).map(x => ({ ...x, type }));
+    const all = [...typed(index.posts, 'post'), ...typed(index.reviews, 'review'), ...typed(index.lists, 'list')].sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
+    const live = all.slice(0, limit).map(p => (p.type !== 'post' ? row(
+      { title: p.title, note: [NAME[p.type], p.count && `${p.count} judul`, day(p.publishedAt)].filter(Boolean).join(' · '), cover: p.cover, plain: true },
+      link(`../${p.type === 'review' ? 'r' : 'l'}/${p.slug}/`, 'Buka'), button('Tarik', act(() => toggle(p, true)))) : row(
       { title: p.title, note: `Tulisan · ${day(p.publishedAt)}`, cover: p.cover && (p.cover.src.startsWith('https://') ? p.cover.src : `../media/${p.id}/${p.cover.src}`) },
-      link(`../t/${p.slug}/`, 'Buka'), !changed.has(p.id) && link(`#ubah/${p.id}`, 'Ubah'), button('Tarik', act(() => withdrawPost(p)))));
+      link(`../t/${p.slug}/`, 'Buka'), !changed.has(p.id) && link(`#ubah/${p.id}`, 'Ubah'), button('Tarik', act(() => withdrawPost(p))))));
+    const gone = withdrawn.items.filter(x => !sent.has(x.id)).map(x => row({ title: x.title, note: NAME[x.type], cover: x.cover, plain: true }, button('Tampilkan lagi', act(() => toggle(x, false)))));
 
     const group = (name, rows) => (rows.length ? [h('h2', null, name), h('ul.items', null, ...rows)] : []);
     body.replaceChildren(
@@ -145,6 +195,9 @@ export async function listScreen(app) {
       fresh.length ? h('ul.items', null, ...fresh.map(d => draftRow(d, `Tulisan · diubah ${ago(d.updatedAt)}`, 'Lanjut menulis'))) : h('p.small', null, 'Belum ada draf.'),
       ...group('Baru dikirim', waiting),
       ...group('Terbit', live),
+      all.length > limit ? h('div.act', null, button(`Tampilkan lebih banyak (${all.length - limit})`, () => { limit += PAGE * 3; draw(); })) : '',
+      ...group('Ditarik', gone),
+      withdrawn.why ? h('p.small', null, withdrawn.why) : '',
       index.format ? '' : h('p.small', null, 'Daftar tulisan terbit tidak bisa dimuat. Periksa koneksi internet, lalu muat ulang.'),
       h('h2', null, 'Pindahkan draf'),
       h('p.small', null, 'Draf hanya tersimpan di browser ini. Menghapus data situs di browser juga menghapus draf, jadi ekspor sesekali.'),

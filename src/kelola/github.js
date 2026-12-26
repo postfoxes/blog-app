@@ -46,14 +46,15 @@ export function github(token, send = (...a) => fetch(...a)) {
     return bytes;
   }
 
-  /** Keadaan terakhir repo. `files`: jalan berkas ke id blob-nya. */
+  /** Keadaan terakhir repo. `files`: jalan berkas ke id blob-nya; `bytes`: ukuran seluruh isinya. */
   async function snapshot() {
     const commit = (await repo('GET', `/git/ref/heads/${BRANCH}`)).object.sha;
     const tree = (await repo('GET', `/git/commits/${commit}`)).tree.sha;
     const { tree: entries, truncated } = await repo('GET', `/git/trees/${tree}?recursive=1`);
     if (truncated) throw new GitHubError('Isi repo terlalu banyak untuk dibaca sekaligus.');
     const files = new Map(entries.filter(e => e.type === 'blob').map(e => [e.path, e.sha]));
-    return { commit, tree, files, read: path => readBlob(files.get(path)) };
+    const bytes = entries.reduce((n, e) => n + (e.size || 0), 0);
+    return { commit, tree, files, bytes, read: path => readBlob(files.get(path)) };
   }
 
   return {

@@ -1,4 +1,5 @@
 // render(): seluruh situs di memori. writeSite(): menuliskannya ke folder, tanpa pernah menghapus folder.
+import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,13 +30,30 @@ async function addFolder(files, from, prefix) {
   }
 }
 
+/**
+ * App Kelola. Kodenya berada di folder yang namanya berasal dari isinya, supaya browser tidak pernah mencampur
+ * berkas dari dua versi. Yang alamatnya tetap hanya halaman, pemuat (main.js), dan gaya.
+ */
+async function addKelola(files) {
+  const all = new Map();
+  await addFolder(all, join(SRC, 'kelola'), 'kelola/');
+  await addFolder(all, join(SRC, 'shared'), 'shared/');
+  const hash = createHash('sha256').update(files.get('style.css'));
+  for (const name of [...all.keys()].sort()) hash.update(`\0${name}\0`).update(all.get(name));
+  const version = hash.digest('hex').slice(0, 16);
+  for (const [name, content] of all) {
+    const fixed = name.startsWith('kelola/') && (/\.(html|css)$/.test(name) || name === 'kelola/main.js');
+    files.set(fixed ? name : `kelola/v/${version}/${name}`, content);
+  }
+  files.set('kelola/versi.json', `${JSON.stringify({ versi: version })}\n`);
+}
+
 /** @param {Awaited<ReturnType<typeof loadData>>} data @param {string|null} base alamat situs @returns {Promise<Map<string, string | Buffer>>} jalan berkas ke isinya */
 export async function renderSite(data, base = null) {
   const files = new Map();
   const ctx = context(data, base);
   await addFolder(files, join(SRC, 'public'), '');
-  await addFolder(files, join(SRC, 'kelola'), 'kelola/');
-  await addFolder(files, join(SRC, 'shared'), 'shared/');
+  await addKelola(files);
   files.set('index.html', homePage(data, ctx));
   for (const { dir } of ctx.sections) files.set(`${dir}/index.html`, archivePage(dir, data, ctx));
   for (const r of data.reviews) files.set(`${reviewPath(r)}index.html`, reviewPage(r, ctx));
@@ -48,13 +66,16 @@ export async function renderSite(data, base = null) {
 }
 
 /** Daftar isi yang sudah terbit, dipakai app Kelola untuk menautkan review. Semuanya sudah publik. */
-function publishedIndex({ posts, reviews, lists }) {
+function publishedIndex({ site, posts, reviews, lists }) {
   const pick = (all, keys) => all.map(x => Object.fromEntries(keys.map(k => [k, x[k]])));
   return `${JSON.stringify({
     format: 'blog-index', version: 1,
     posts: pick(posts, ['id', 'slug', 'title', 'cover', 'publishedAt', 'updatedAt']),
-    reviews: pick(reviews, ['id', 'slug', 'title', 'titleId', 'cover', 'link']),
-    lists: pick(lists, ['id', 'slug', 'title']),
+    reviews: pick(reviews, ['id', 'slug', 'title', 'titleId', 'cover', 'link', 'publishedAt']),
+    lists: lists.map(l => ({ id: l.id, slug: l.slug, title: l.title, cover: l.items[0]?.cover ?? null, count: l.items.length, publishedAt: l.publishedAt })),
+    site: pick([site], ['title', 'author', 'intro', 'theme', 'mode', 'pinned'])[0],
+    // Hanya id. Judul yang sudah ditarik tidak ikut ke situs.
+    hidden: site.hidden ?? [],
   })}\n`;
 }
 

@@ -1,34 +1,27 @@
-// Titik masuk app Kelola. Layar dipilih dari bagian alamat setelah "#".
-import { connectScreen } from './connect.js';
-import { h } from './dom.js';
-import { listScreen } from './list.js';
-import { writeScreen } from './write.js';
-
+// Memuat versi terbaru app Kelola. GitHub Pages membolehkan browser menyimpan berkas sampai 10 menit, jadi kode app
+// berada di folder yang namanya berubah di setiap versi. Berkas ini sengaja kecil dan jarang berubah.
+const root = document.documentElement;
 const app = document.getElementById('app');
-let leave = async () => true;
-let shown = null;
-let queue = Promise.resolve();
 
-async function show() {
-  const hash = window.location.hash;
-  if (hash === shown) return;
-  if (!await leave()) { window.history.replaceState(null, '', shown); return; }
-  leave = async () => true;
-  shown = hash;
-  try {
-    const [, route, id] = hash.match(/^#(tulis|ubah)\/([0-9A-Za-z-]{1,64})$/) || [];
-    leave = id ? await writeScreen(app, id, route === 'ubah') : hash === '#koneksi' ? await connectScreen(app) : await listScreen(app);
-  } catch (e) {
-    app.replaceChildren(h('main.w.acol', null, h('h1.wide', null, 'Kelola tidak bisa dibuka'),
-      h('p', null, `Penyimpanan browser tidak tersedia: ${e?.message || e}. Mode penyamaran di beberapa browser menutup penyimpanan ini.`)));
-  }
+const style = href => new Promise((done, fail) => {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = href;
+  link.onload = done;
+  link.onerror = () => fail(new Error('Gaya tidak termuat.'));
+  document.head.append(link);
+});
+
+try {
+  const res = await fetch(`versi.json?t=${Date.now()}`, { cache: 'no-store' });
+  const { versi } = await res.json();
+  if (!/^[0-9a-f]{16}$/.test(versi)) throw new Error('Versi tidak dikenal.');
+  await Promise.all(['../style.css', 'vendor/prosemirror.css', 'kelola.css'].map(f => style(`${f}?v=${versi}`)));
+  root.dataset.versi = versi;
+  await import(`./v/${versi}/kelola/app.js`);
+} catch {
+  const again = document.createElement('button');
+  again.textContent = 'Coba lagi';
+  again.onclick = () => window.location.reload();
+  app.replaceChildren('Kelola tidak bisa dimuat. Periksa koneksi internet. Draf di perangkat ini tidak berubah. ', again);
 }
-const go = () => { queue = queue.then(show); };
-
-// Papan ketik HP menutupi bagian bawah layar di beberapa browser. Tinggi layar yang terlihat dipakai supaya tombol format tidak tertutup.
-const view = window.visualViewport;
-const fit = () => document.documentElement.style.setProperty('--seen', `${view.height}px`);
-if (view) { view.addEventListener('resize', fit); fit(); }
-
-window.addEventListener('hashchange', go);
-go();

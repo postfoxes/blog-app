@@ -5,6 +5,8 @@
 @font-face { font-family: "Literata"; src: url("fonts/literata-italic-latin.woff2") format("woff2"); font-style: italic; font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root { color-scheme: light dark; --field: #ffd23f; --on: #17150f; --paper: light-dark(#fff, #17181b); --ink: light-dark(#17181b, #ececee); --mute: light-dark(#5c5f66, #a2a5ad); --line: light-dark(#dcdde1, #36383e); --shelf: light-dark(#1c1d21, #0d0e10); --heart: light-dark(#b3261e, #ff8a80); --sans: "Archivo", system-ui, sans-serif; --serif: "Literata", Georgia, serif; }
+[data-mode=terang] { color-scheme: light; }
+[data-mode=gelap] { color-scheme: dark; }
 [data-warna=langit] { --field: #a5d3ff; }
 [data-warna=jambu] { --field: #ffb8ca; }
 [data-warna=daun] { --field: #c0e393; }

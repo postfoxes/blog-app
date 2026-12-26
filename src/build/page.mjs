@@ -3,11 +3,13 @@ import { esc } from '../shared/escape.js';
 
 export const PUBLIC_CSP = "default-src 'none'; img-src 'self' https://s4.anilist.co https://image.tmdb.org; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
 
+const SCHEME = { terang: 'light', gelap: 'dark' };
+
 const meta = (name, value) => (value ? `<meta property="${name}" content="${esc(value)}">\n` : '');
 
 /**
  * @param {object} p
- * @param {{ title: string, theme: string }} p.site
+ * @param {{ title: string, theme: string, mode?: string }} p.site
  * @param {string|null} p.base alamat lengkap situs, diakhiri "/", atau null bila belum diketahui
  * @param {string|null} p.path jalan halaman dari akar situs: '' atau 'r/<slug>/'; null untuk halaman tanpa alamat tetap (404)
  * @param {string} p.title
@@ -20,13 +22,13 @@ export function page({ site, base, path, title, description, image = null, type 
   const root = path === null ? new URL(base).pathname : '../'.repeat(path.split('/').length - 1);
   const url = path !== null && base ? base + path : null;
   return `<!DOCTYPE html>
-<html lang="id" data-warna="${esc(site.theme)}">
+<html lang="id" data-warna="${esc(site.theme)}"${SCHEME[site.mode] ? ` data-mode="${esc(site.mode)}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${PUBLIC_CSP}">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="${SCHEME[site.mode] || 'light dark'}">
 <title>${esc(title)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${path === null ? '<meta name="robots" content="noindex">\n' : ''}${url ? `<link rel="canonical" href="${esc(url)}">\n` : ''}${meta('og:type', type)}${meta('og:site_name', site.title)}${meta('og:title', title)}${meta('og:description', description)}${meta('og:url', url)}${meta('og:image', image)}<link rel="stylesheet" href="${root}style.css">
 </head>

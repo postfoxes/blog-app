@@ -111,6 +111,10 @@ export const setGitHub = value => writeSetting('github', value);
 export const getTmdb = () => readSetting('tmdb');
 export const setTmdb = value => writeSetting('tmdb', value);
 
+/** Mode app Kelola di perangkat ini. @returns {'auto'|'terang'|'gelap'} */
+export const getMode = () => { const v = readSetting('mode'); return v === 'terang' || v === 'gelap' ? v : 'auto'; };
+export const setMode = value => writeSetting('mode', value === 'auto' ? null : value);
+
 /** Tindakan yang sudah dikirim ke GitHub tetapi mungkin belum tampil di blog. @returns {object[]} */
 export const getSent = () => { const v = readSetting('terkirim'); return Array.isArray(v) ? v : []; };
 export const putSent = entry => writeSetting('terkirim', [...getSent().filter(x => x.id !== entry.id), entry]);

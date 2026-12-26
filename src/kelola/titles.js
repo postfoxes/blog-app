@@ -14,7 +14,7 @@ export async function publishedIndex(fresh = false) {
     const data = res.ok && await res.json();
     if (data?.format === 'blog-index') published = data;
   } catch { /* sedang luring */ }
-  return published || { posts: [], reviews: [], lists: [] };
+  return published || { posts: [], reviews: [], lists: [], hidden: [] };
 }
 
 /** Kecocokan sederhana: semua kata ada di judul. */
