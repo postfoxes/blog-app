@@ -9,7 +9,7 @@ const ROOT = '../../';
 
 export const postPath = p => `t/${p.slug}/`;
 export const mediaPath = (post, name) => `media/${post.id}/${name}`;
-const isOwn = src => !src.startsWith('https://');
+export const isOwn = src => !src.startsWith('https://');
 
 const plain = runs => runs.map(r => r.t).join('');
 const textOf = post => post.body.map(b => (b.text ? plain(b.text) : b.items ? b.items.map(plain).join(' ') : '')).filter(Boolean).join(' ');
@@ -64,13 +64,14 @@ function about(post, reviewOf) {
     const review = reviewOf.get(t.titleId);
     const href = review ? ROOT + reviewPath(review) : t.link;
     const label = review ? 'Baca review' : t.link ? (t.link.startsWith('https://anilist.co/') ? 'AniList' : 'TMDB') : '';
-    const inner = `${coverHtml(t)}<span>${esc(t.title)}</span><span class="small">${label}</span>`;
+    const inner = `${coverHtml(t, { small: true })}<span>${esc(t.title)}</span><span class="small">${label}</span>`;
     return `<li>${href ? `<a href="${esc(href)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
   }).join('\n');
   return `<aside class="about">\n<h2>Dibahas di tulisan ini</h2>\n<ul>\n${rows}\n</ul>\n</aside>\n`;
 }
 
-export function postPage(post, { site, base, reviewOf, paths }) {
+export function postPage(post, ctx) {
+  const { site, base, reviewOf, paths } = ctx;
   const { cover } = post;
   const body = post.body.map(b => block(b, post, paths)).join('\n');
   return page({
@@ -78,7 +79,7 @@ export function postPage(post, { site, base, reviewOf, paths }) {
     image: cover && (isOwn(cover.src) ? base && base + mediaPath(post, cover.src) : cover.src),
     title: `${post.title} · ${site.title}`,
     description: postExcerpt(post, 180),
-    body: `${bar(site, ROOT)}
+    body: `${bar(ctx, ROOT)}
 <main class="w">
 <article>
 <header class="thead">

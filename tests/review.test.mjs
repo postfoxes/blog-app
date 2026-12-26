@@ -4,13 +4,14 @@ import { clip, longDate, paragraphs, rating } from '../src/build/format.mjs';
 import { checkBase, render, renderSite } from '../src/build/build.mjs';
 import { diskSource } from '../src/build/disk.mjs';
 import { reviewPage } from '../src/build/review.mjs';
+import { SECTIONS } from '../src/build/page.mjs';
 import { loadData } from '../src/shared/data/load.js';
 import { checkFile } from '../scripts/check-security.mjs';
 
 const BASE = 'https://contoh.example/blog/';
 const data = await loadData(diskSource('contoh'));
 const sample = slug => data.reviews.find(r => r.slug.startsWith(slug));
-const html = (slug, change = {}) => reviewPage({ ...sample(slug), ...change }, { ...data, base: BASE });
+const html = (slug, change = {}) => reviewPage({ ...sample(slug), ...change }, { ...data, base: BASE, sections: SECTIONS });
 
 test('angka, tanggal, cuplikan, dan paragraf', () => {
   assert.deepEqual([10, 85, 90, 100].map(rating), ['1,0', '8,5', '9,0', '10,0']);

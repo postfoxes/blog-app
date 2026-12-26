@@ -11,7 +11,7 @@ export const reviewPath = r => `r/${r.slug}/`;
 /** Cuplikan yang aman tampil di luar halaman review. */
 export const reviewExcerpt = (r, max) => (r.spoiler ? SPOILER : clip(r.review, max));
 
-const HEART = '<span class="heart" role="img" aria-label="Disukai">♥</span>';
+export const HEART = '<span class="heart" role="img" aria-label="Disukai">♥</span>';
 function facts(r) {
   return [
     `Ditonton ${longDate(r.watchedOn)}`, STATUS[r.status], r.rewatch && 'Tonton ulang', MODE[r.watchMode],
@@ -19,7 +19,8 @@ function facts(r) {
   ].filter(Boolean).join(' · ');
 }
 
-export function reviewPage(r, { site, base }) {
+export function reviewPage(r, ctx) {
+  const { site, base } = ctx;
   const score = r.rating === null ? '' : `
 <p class="score"><b>${rating(r.rating)}<span class="sr"> dari 10</span></b>${r.liked ? HEART : ''}</p>`;
   const text = paragraphs(r.review);
@@ -29,7 +30,7 @@ export function reviewPage(r, { site, base }) {
     title: `${r.title}${r.rating === null ? '' : ` (${rating(r.rating)})`} · ${site.title}`,
     description: reviewExcerpt(r, 180),
     body: `<header class="field">
-${bar(site, '../../')}
+${bar(ctx, '../../')}
 <div class="w rhead${score ? '' : ' nos'}">
 ${coverHtml(r)}
 <div class="rt">

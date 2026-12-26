@@ -1,0 +1,38 @@
+{
+ "format": "blog-post",
+ "version": 1,
+ "id": "0000000c-3333-4333-8333-333333333333",
+ "slug": "menonton-ulang-tidak-pernah-benar-benar-mengulang",
+ "title": "Menonton ulang tidak pernah benar-benar mengulang",
+ "subtitle": null,
+ "cover": null,
+ "titles": [],
+ "spoiler": false,
+ "body": [
+  {
+   "type": "p",
+   "text": [
+    {
+     "t": "Filmnya sama persis. Yang berubah adalah aku yang duduk di depannya."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "text": [
+    {
+     "t": "Daftar yang sering kuulang ada di "
+    },
+    {
+     "t": "Cocok untuk malam hujan",
+     "href": "l/cocok-untuk-malam-hujan-00000002/"
+    },
+    {
+     "t": "."
+    }
+   ]
+  }
+ ],
+ "publishedAt": "2026-12-18T08:00:00.000Z",
+ "updatedAt": "2026-12-18T08:00:00.000Z"
+}

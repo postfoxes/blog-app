@@ -28,21 +28,38 @@ export function page({ site, base, path, title, description, image = null, type 
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(description)}">
-${url ? `<link rel="canonical" href="${esc(url)}">\n` : ''}${meta('og:type', type)}${meta('og:site_name', site.title)}${meta('og:title', title)}${meta('og:description', description)}${meta('og:url', url)}${meta('og:image', image)}<link rel="stylesheet" href="${root}style.css">
+${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${url ? `<link rel="canonical" href="${esc(url)}">\n` : ''}${meta('og:type', type)}${meta('og:site_name', site.title)}${meta('og:title', title)}${meta('og:description', description)}${meta('og:url', url)}${meta('og:image', image)}<link rel="stylesheet" href="${root}style.css">
 </head>
 <body>
 ${body}
-<footer class="w">Gambar dan data judul dari <a href="https://anilist.co/">AniList</a> dan <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+<footer class="w">${site.author ? `<p>Ditulis oleh ${esc(site.author)}.</p>\n` : ''}Gambar dan data judul dari <a href="https://anilist.co/">AniList</a> dan <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 </body>
 </html>
 `;
 }
 
-/** Baris atas halaman dalam: nama blog yang membuka halaman depan. */
-export const bar = (site, root) => `<div class="w bar"><a href="${root || './'}">${esc(site.title)}</a></div>`;
+/** Jenis isi, urutannya sama di menu dan halaman depan. `dir` juga menjadi alamat arsipnya. */
+export const SECTIONS = [
+  { dir: 't', key: 'posts', name: 'Tulisan' },
+  { dir: 'r', key: 'reviews', name: 'Review' },
+  { dir: 'l', key: 'lists', name: 'List' },
+];
 
-/** Sampul judul, atau huruf pertamanya bila tidak ada sampul. */
-export const coverHtml = r => (r.cover
-  ? `<img class="cov" src="${esc(r.cover)}" alt="Sampul ${esc(r.title)}" width="230" height="326">`
+/**
+ * Baris atas: nama blog yang membuka halaman depan, lalu menu arsip. Jenis yang masih kosong tidak ada di menu.
+ * @param {{ site: object, sections: typeof SECTIONS }} ctx
+ * @param {string} root jalan ke akar situs; kosong berarti halaman depan, yang sudah memuat nama blog sebagai judul
+ * @param {string} [current] `dir` arsip yang sedang dibuka
+ */
+export function bar({ site, sections }, root, current) {
+  const links = sections.map(s => `<a href="${root}${s.dir}/"${s.dir === current ? ' aria-current="page"' : ''}>${s.name}</a>`).join('');
+  return `<div class="w bar">${root ? `<a class="home" href="${root}">${esc(site.title)}</a>` : ''}${links ? `<nav aria-label="Menu">${links}</nav>` : ''}</div>`;
+}
+
+/**
+ * Sampul judul, atau huruf pertamanya bila tidak ada sampul.
+ * `small`: sampul di daftar, dimuat saat hampir terlihat; tanpa teks alternatif karena judulnya tertulis di dekatnya.
+ */
+export const coverHtml = (r, { small = false } = {}) => (r.cover
+  ? `<img class="cov" src="${esc(r.cover)}" alt="${small ? '' : `Sampul ${esc(r.title)}`}" width="230" height="326"${small ? ' loading="lazy"' : ''}>`
   : `<div class="cov blank" aria-hidden="true">${esc([...r.title][0].toUpperCase())}</div>`);

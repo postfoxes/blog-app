@@ -95,5 +95,5 @@ test('nomor hanya di List berperingkat, rating hanya bila dipilih', () => {
 test('judul di List membuka review bila ada', () => {
   const h = list('anime-yang');
   assert.ok(h.includes('href="../../r/perfect-blue-00000001/"'));
-  assert.match(h, /<li><img[^>]*alt="Sampul MONSTER"/);
+  assert.match(h, /<li><img[^>]*>\n<div class="cap"><span class="num">2<\/span><div><h2>MONSTER/);
 });

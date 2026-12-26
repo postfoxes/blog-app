@@ -3,41 +3,22 @@ import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadData } from '../shared/data/load.js';
-import { esc } from '../shared/escape.js';
 import { diskSource } from './disk.mjs';
+import { archivePage, homePage } from './home.mjs';
 import { listPage, listPath } from './list.mjs';
-import { page } from './page.mjs';
+import { SECTIONS } from './page.mjs';
 import { postPage, postPath } from './post.mjs';
 import { reviewPage, reviewPath } from './review.mjs';
 
 const SRC = resolve(fileURLToPath(new URL('../', import.meta.url)));
 export const MARKER = '.blog-dist.json';
 
-/** Yang dipakai bersama oleh beberapa halaman: review per judul, dan jalan semua halaman yang ada. */
+/** Yang dipakai bersama oleh beberapa halaman: review per judul, jalan semua halaman yang ada, dan jenis yang sudah berisi. */
 function context(data, base) {
   const reviewOf = new Map();
   for (const r of data.reviews) if (!reviewOf.has(r.titleId)) reviewOf.set(r.titleId, r);   // terbaru lebih dulu
   const paths = new Set([...data.posts.map(postPath), ...data.reviews.map(reviewPath), ...data.lists.map(listPath)]);
-  return { site: data.site, base, reviewOf, paths };
-}
-
-// Sementara: daftar judul supaya halaman lain bisa dibuka. Bentuk aslinya dibuat di langkah 5.
-function homePage({ site, posts, reviews, lists }, base) {
-  const group = (name, all, path) => (all.length ? `<h2>${name}</h2>
-<ul class="plainlist">
-${all.map(x => `<li><a href="${path(x)}">${esc(x.title)}</a></li>`).join('\n')}
-</ul>` : '');
-  const groups = [group('Tulisan', posts, postPath), group('Review', reviews, reviewPath), group('List', lists, listPath)].filter(Boolean).join('\n');
-  return page({
-    site, base, path: '', title: site.title, description: site.intro,
-    body: `<header class="field hello"><div class="w">
-<h1 class="wide">${esc(site.title)}</h1>
-<p>${esc(site.intro)}</p>
-</div></header>
-<main class="w home">
-${groups || '<p>Belum ada tulisan.</p>'}
-</main>`,
-  });
+  return { site: data.site, base, reviewOf, paths, sections: SECTIONS.filter(s => data[s.key].length) };
 }
 
 async function addFolder(files, from, prefix) {
@@ -55,7 +36,8 @@ export async function renderSite(data, base = null) {
   await addFolder(files, join(SRC, 'public'), '');
   await addFolder(files, join(SRC, 'kelola'), 'kelola/');
   await addFolder(files, join(SRC, 'shared'), 'shared/');
-  files.set('index.html', homePage(data, base));
+  files.set('index.html', homePage(data, ctx));
+  for (const { dir } of ctx.sections) files.set(`${dir}/index.html`, archivePage(dir, data, ctx));
   for (const r of data.reviews) files.set(`${reviewPath(r)}index.html`, reviewPage(r, ctx));
   for (const p of data.posts) files.set(`${postPath(p)}index.html`, postPage(p, ctx));
   for (const l of data.lists) files.set(`${listPath(l)}index.html`, listPage(l, ctx));
