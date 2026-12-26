@@ -5,23 +5,37 @@ import { fileURLToPath } from 'node:url';
 import { loadData } from '../shared/data/load.js';
 import { esc } from '../shared/escape.js';
 import { diskSource } from './disk.mjs';
+import { listPage, listPath } from './list.mjs';
 import { page } from './page.mjs';
+import { postPage, postPath } from './post.mjs';
 import { reviewPage, reviewPath } from './review.mjs';
 
 const SRC = resolve(fileURLToPath(new URL('../', import.meta.url)));
 export const MARKER = '.blog-dist.json';
 
+/** Yang dipakai bersama oleh beberapa halaman: review per judul, dan jalan semua halaman yang ada. */
+function context(data, base) {
+  const reviewOf = new Map();
+  for (const r of data.reviews) if (!reviewOf.has(r.titleId)) reviewOf.set(r.titleId, r);   // terbaru lebih dulu
+  const paths = new Set([...data.posts.map(postPath), ...data.reviews.map(reviewPath), ...data.lists.map(listPath)]);
+  return { site: data.site, base, reviewOf, paths };
+}
+
 // Sementara: daftar judul supaya halaman lain bisa dibuka. Bentuk aslinya dibuat di langkah 5.
-function homePage({ site, reviews }, base) {
-  const items = reviews.map(r => `<li><a href="${reviewPath(r)}">${esc(r.title)}</a></li>`).join('\n');
+function homePage({ site, posts, reviews, lists }, base) {
+  const group = (name, all, path) => (all.length ? `<h2>${name}</h2>
+<ul class="plainlist">
+${all.map(x => `<li><a href="${path(x)}">${esc(x.title)}</a></li>`).join('\n')}
+</ul>` : '');
+  const groups = [group('Tulisan', posts, postPath), group('Review', reviews, reviewPath), group('List', lists, listPath)].filter(Boolean).join('\n');
   return page({
     site, base, path: '', title: site.title, description: site.intro,
     body: `<header class="field hello"><div class="w">
 <h1 class="wide">${esc(site.title)}</h1>
 <p>${esc(site.intro)}</p>
 </div></header>
-<main class="w">
-${items ? `<ul class="plainlist">\n${items}\n</ul>` : '<p>Belum ada tulisan.</p>'}
+<main class="w home">
+${groups || '<p>Belum ada tulisan.</p>'}
 </main>`,
   });
 }
@@ -37,11 +51,15 @@ async function addFolder(files, from, prefix) {
 /** @param {Awaited<ReturnType<typeof loadData>>} data @param {string|null} base alamat situs @returns {Promise<Map<string, string | Buffer>>} jalan berkas ke isinya */
 export async function renderSite(data, base = null) {
   const files = new Map();
+  const ctx = context(data, base);
   await addFolder(files, join(SRC, 'public'), '');
   await addFolder(files, join(SRC, 'kelola'), 'kelola/');
   await addFolder(files, join(SRC, 'shared'), 'shared/');
   files.set('index.html', homePage(data, base));
-  for (const r of data.reviews) files.set(`${reviewPath(r)}index.html`, reviewPage(r, { ...data, base }));
+  for (const r of data.reviews) files.set(`${reviewPath(r)}index.html`, reviewPage(r, ctx));
+  for (const p of data.posts) files.set(`${postPath(p)}index.html`, postPage(p, ctx));
+  for (const l of data.lists) files.set(`${listPath(l)}index.html`, listPage(l, ctx));
+  for (const [name, bytes] of data.media) files.set(`media/${name}`, bytes);
   return files;
 }
 

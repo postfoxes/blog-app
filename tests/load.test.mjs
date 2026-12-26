@@ -33,7 +33,7 @@ const rejects = async (change, re) => assert.rejects(loadData(await memory(chang
 
 test('contoh terbaca lengkap, terbaru dulu, tanpa peringatan', async () => {
   const d = await loadData(disk);
-  assert.deepEqual([d.reviews.length, d.lists.length, d.posts.length, d.media.size], [7, 3, 2, 3]);
+  assert.deepEqual([d.reviews.length, d.lists.length, d.posts.length, d.media.size], [7, 3, 2, 4]);
   assert.deepEqual(d.warnings, []);
   assert.ok(d.reviews.every((r, i, a) => !i || a[i - 1].publishedAt >= r.publishedAt));
 });

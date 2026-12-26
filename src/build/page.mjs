@@ -41,3 +41,8 @@ ${body}
 
 /** Baris atas halaman dalam: nama blog yang membuka halaman depan. */
 export const bar = (site, root) => `<div class="w bar"><a href="${root || './'}">${esc(site.title)}</a></div>`;
+
+/** Sampul judul, atau huruf pertamanya bila tidak ada sampul. */
+export const coverHtml = r => (r.cover
+  ? `<img class="cov" src="${esc(r.cover)}" alt="Sampul ${esc(r.title)}" width="230" height="326">`
+  : `<div class="cov blank" aria-hidden="true">${esc([...r.title][0].toUpperCase())}</div>`);

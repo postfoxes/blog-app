@@ -1,7 +1,7 @@
 // Halaman satu review: kepala halaman berisi sampul, judul, dan rating; lalu info tonton; lalu isi.
 import { esc } from '../shared/escape.js';
-import { bar, page } from './page.mjs';
-import { clip, longDate, paragraphs, rating } from './format.mjs';
+import { bar, coverHtml, page } from './page.mjs';
+import { clip, longDate, paragraphs, rating, size } from './format.mjs';
 
 export const SPOILER = 'Review ini berisi spoiler.';
 const STATUS = { watching: 'Masih ditonton', dropped: 'Tidak dilanjutkan' };
@@ -11,17 +11,7 @@ export const reviewPath = r => `r/${r.slug}/`;
 /** Cuplikan yang aman tampil di luar halaman review. */
 export const reviewExcerpt = (r, max) => (r.spoiler ? SPOILER : clip(r.review, max));
 
-export const coverHtml = r => (r.cover
-  ? `<img class="cov" src="${esc(r.cover)}" alt="Sampul ${esc(r.title)}" width="230" height="326">`
-  : `<div class="cov blank" aria-hidden="true">${esc([...r.title][0].toUpperCase())}</div>`);
-
 const HEART = '<span class="heart" role="img" aria-label="Disukai">♥</span>';
-// Kata yang panjang ikut dihitung supaya tidak terpotong di kolom judul yang sempit.
-function size(title) {
-  const word = Math.max(...title.split(/[\s-]+/).map(w => w.length));
-  return title.length > 70 || word > 12 ? ' xlong' : title.length > 32 || word > 8 ? ' long' : '';
-}
-
 function facts(r) {
   return [
     `Ditonton ${longDate(r.watchedOn)}`, STATUS[r.status], r.rewatch && 'Tonton ulang', MODE[r.watchMode],

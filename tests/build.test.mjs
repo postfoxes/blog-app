@@ -20,7 +20,7 @@ test('situs contoh lengkap, dan halamannya lolos pemeriksaan keamanan', async ()
 
 test('teks data tidak bisa menjadi HTML', async () => {
   const bad = '"><script>alert(1)</script>';
-  const html = (await renderSite({ site: { title: bad, intro: bad, theme: 'kuning' }, reviews: [] })).get('index.html');
+  const html = (await renderSite({ site: { title: bad, intro: bad, theme: 'kuning' }, reviews: [], posts: [], lists: [], media: new Map() })).get('index.html');
   assert.ok(!/<script/i.test(html));
   assert.ok(html.includes('&lt;script&gt;'));
 });

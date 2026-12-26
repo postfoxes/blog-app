@@ -25,3 +25,18 @@ export function clip(text, max) {
 /** Teks biasa menjadi paragraf: baris kosong memisah paragraf, baris baru tunggal tetap baris baru. */
 export const paragraphs = text => text.split(/\n[^\S\n]*(?:\n[^\S\n]*)+/).map(s => s.trim()).filter(Boolean)
   .map(s => `<p>${esc(s).replace(/\n/g, '<br>')}</p>`).join('\n');
+
+/** Hari terbit menurut waktu Indonesia Barat, supaya hasilnya sama di komputer mana pun situs dibuat. */
+export const localDay = stamp => new Date(Date.parse(stamp) + 7 * 3600_000).toISOString().slice(0, 10);
+
+/** Tanggal terbit, ditambah tanggal pembaruan bila harinya berbeda. */
+export function dates({ publishedAt, updatedAt }) {
+  const [first, last] = [localDay(publishedAt), localDay(updatedAt)];
+  return last > first ? `${longDate(first)} · Diperbarui ${longDate(last)}` : longDate(first);
+}
+
+/** Kelas ukuran judul lebar. Kata yang panjang ikut dihitung supaya tidak terpotong di kolom sempit. */
+export function size(title) {
+  const word = Math.max(...title.split(/[\s-]+/).map(w => w.length));
+  return title.length > 70 || word > 12 ? ' xlong' : title.length > 32 || word > 8 ? ' long' : '';
+}
