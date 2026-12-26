@@ -58,9 +58,11 @@ legend { padding: 0; font-weight: 600; }
 .ed { display: flex; flex-direction: column; height: var(--seen, 100dvh); }
 .etop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .etop .small { flex: 1; text-align: center; line-height: 1.25; }
-.etop .more { padding: 0; width: 44px; flex: none; font-size: 20px; }
+.etop .right { display: flex; gap: 8px; flex: none; }
+.etop .dots { padding: 0; width: 44px; flex: none; font-size: 20px; }
 .ebody { flex: 1; min-height: 0; overflow: hidden auto; }
 .ecol { max-width: 660px; margin: auto; padding-block: 24px 60px; }
+/* Kursor sudah menandai isian yang aktif, jadi garis fokus tidak dipakai di sini. */
 .ecol textarea { display: block; width: 100%; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: inherit; }
 textarea::placeholder { color: var(--mute); opacity: .75; }
 textarea.title { font: 700 32px/1.16 var(--serif); letter-spacing: -.015em; }
@@ -120,7 +122,9 @@ textarea.sub { margin: 12px 0 22px; font: 400 19px/1.45 var(--serif); color: var
   .items li { grid-template-columns: 52px 1fr auto; align-items: center; }
   .items .th { grid-row: auto; }
   .items .act { grid-column: auto; margin: 0; }
-  .etop { padding: 10px 40px; }
+  .etop { display: grid; grid-template-columns: 1fr auto 1fr; padding: 10px max(20px, (100% - 1040px) / 2); }
+  .etop > a { justify-self: start; }
+  .etop .right { justify-self: end; }
   .tools { order: 1; border-top: 0; border-bottom: 1px solid var(--line); }
   .ebody { order: 2; }
   textarea.title { font-size: 46px; }

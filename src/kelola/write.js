@@ -356,7 +356,7 @@ export async function writeScreen(app, id, published) {
   window.addEventListener('beforeunload', onLeave);
 
   app.replaceChildren(h('div.ed', null,
-    h('div.etop', null, h('a.btn', { href: '#' }, 'Kembali'), status, h('button.btn.more', { type: 'button', 'aria-label': 'Pilihan draf', title: 'Pilihan draf', onclick: options }, '⋯'), button('Terbitkan', send, 'pri')),
+    h('div.etop', null, h('a.btn', { href: '#' }, 'Kembali'), status, h('div.right', null, h('button.btn.dots', { type: 'button', 'aria-label': 'Pilihan draf', title: 'Pilihan draf', onclick: options }, '⋯'), button('Terbitkan', send, 'pri'))),
     h('main.ebody', null, h('div.w', null, h('div.ecol', null, coverBox, title.box, subtitle.box, editor.dom, about))),
     h('div.tools', { role: 'toolbar', 'aria-label': 'Format' }, ...editor.toolbar,
       h('button.btn.pri', { type: 'button', onpointerdown: e => e.preventDefault(), onclick: insert }, '+ Sisipkan'))));
