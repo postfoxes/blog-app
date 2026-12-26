@@ -1,4 +1,4 @@
-Status: MENUNGGU IZIN MENGIRIM
+Status: MENUNGGU KONFIRMASI
 
 # Langkah 6: Tayang di GitHub Pages
 
@@ -21,7 +21,7 @@ Blog kosong tayang di `https://postfoxes.github.io/blog/`, dan setiap commit dat
 - Izin bawaan kosong. Pembuatan halaman hanya boleh membaca. Penerbitan hanya boleh menulis ke Pages, dan hanya dari `main`.
 - Action dari GitHub dikunci ke id commit, bukan ke nama versi.
 
-## Yang dilakukan setelah diizinkan
+## Yang dilakukan setelah diizinkan user (2026-12-26)
 
 1. Membuat repo publik `blog-app` dan mengirim seluruh riwayat `D:\blog`.
 2. Membuat repo publik `blog`, menyalakan GitHub Pages, dan mengirim isi `templates/blog/`.
@@ -33,3 +33,10 @@ Repo privat `blog-draf` baru dibuat di langkah 11.
 ## Pemeriksaan sebelum mengirim
 
 Seluruh riwayat git dicari untuk nama, alamat email, jalan folder pengguna, dan token. Tidak ada yang ditemukan. Semua commit memakai alamat noreply GitHub.
+
+## Hasil
+
+- `blog-app` dan `blog` dibuat sebagai repo publik, dan GitHub Pages menyala dengan sumber GitHub Actions.
+- Penerbitan pertama berhasil: pembuatan halaman 8 detik, penerbitan 9 detik.
+- `step-06.ps1 -Tayang`: lima baris LULUS.
+- Data rusak di branch uji: pembuatan halaman gagal dengan 16 masalah, penerbitan dilewati, dan `build.json` tetap menunjuk commit lama. Branch uji sudah dihapus.
