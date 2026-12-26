@@ -2,13 +2,13 @@ Status: DISETUJUI user (2026-12-26)
 
 # Kontrak data Cinescope dan app blog
 
-Versi dokumen: 1 (2026-12-26). Dokumen ini berdiri sendiri supaya bisa dibawa ke sesi Cinescope. Dasarnya adalah kode Cinescope 2.6.0 (`app/js/blog.js`, `app/js/logic/blog.js`).
+Versi dokumen: 2 (2026-12-26). Format data tidak berubah dari versi 1; yang bertambah adalah aturan penulis commit dan token, dan isi `build.json` diperbaiki. Dokumen ini berdiri sendiri supaya bisa dibawa ke sesi Cinescope. Dasarnya adalah kode Cinescope 2.6.0 (`app/js/blog.js`, `app/js/logic/blog.js`).
 
 **Jangan hubungkan Cinescope ke repo blog sebelum perubahan di bagian "Yang berubah di Cinescope" selesai.**
 
 ## Pembagian
 
-Cinescope mengirim data. App blog membuat semua halaman. Keduanya menulis ke branch default repo data yang sama (nama sementara: `postfoxes/blog`).
+Cinescope mengirim data. App blog membuat semua halaman. Keduanya menulis ke branch default repo data yang sama (`postfoxes/blog`, situs <https://postfoxes.github.io/blog/>).
 
 | Berkas | Menulis | Membaca |
 |---|---|---|
@@ -26,6 +26,8 @@ Aturan untuk kedua penulis:
 3. Pindahkan branch dengan `force: false`. Bila ditolak (409 atau 422), baca ulang dari awal lalu terapkan perubahan lagi, paling banyak 3 kali.
 4. Bila berkas milik sendiri tidak bisa dibaca, atau versinya lebih baru dari yang dikenal, berhenti sebelum menulis dan beri tahu pemilik.
 5. Jangan menaruh token, alamat email, atau catatan yang tidak dipilih pemilik ke dalam data.
+6. Setiap commit menyebut `author` dan `committer` secara eksplisit: `name` berisi login GitHub, `email` berisi `<id>+<login>@users.noreply.github.com` dari `GET /user`. Tanpa ini, GitHub bisa memakai alamat email asli akun, dan alamat itu tetap ada di riwayat publik.
+7. Token Cinescope adalah token fine-grained tersendiri, hanya untuk repo `blog`, dengan izin Contents: Read and write. Jangan memakai token app Kelola, karena token itu juga bisa membuka cadangan draf.
 
 ## Mengenali repo
 
@@ -155,7 +157,7 @@ Dipakai Cinescope untuk tombol "Buka di blog" dan bagikan tautan:
 - Review: `r/<slug>/`
 - List: `l/<slug>/`
 
-Halaman baru tampil setelah workflow blog selesai, jadi Cinescope menulis "Terkirim. Halaman tampil sebentar lagi", bukan "Sudah tampil". `build.json` di akar situs berisi `{ "commit": "<sha>", "builtAt": "ISO 8601" }` bila Cinescope ingin memeriksanya.
+Halaman baru tampil setelah workflow blog selesai, jadi Cinescope menulis "Terkirim. Halaman tampil sebentar lagi", bukan "Sudah tampil". `build.json` di akar situs berisi `{ "format": "blog-build", "version": 1, "commit": "<sha data>", "app": "<sha kode>" }` bila Cinescope ingin memeriksanya.
 
 ## Menarik
 
@@ -192,5 +194,6 @@ App blog juga bisa menarik review dan List. Ia tidak mengubah berkas `cinescope/
 8. Baru: terbitkan, perbarui, dan tarik List, dengan pilihan "Sertakan rating" dan tanda "perlu diperbarui" seperti pada review.
 9. Pesan tentang riwayat publik saat menarik.
 10. Baca `hidden` dari `blog/site.json`, dan tampilkan "Disembunyikan di blog".
+11. Pembuatan commit: isi `author` dan `committer` dengan alamat noreply.
 
-Selesai bila tes Cinescope membuktikan: berkas di luar `cinescope/` tidak berubah setelah terbit; kolom `rating` tidak ada bila pilihan mati; repo tanpa `blog/site.json` ditolak sebelum ada penulisan; dan perubahan app blog di tengah jalan tidak hilang.
+Selesai bila tes Cinescope membuktikan: berkas di luar `cinescope/` tidak berubah setelah terbit; kolom `rating` tidak ada bila pilihan mati; repo tanpa `blog/site.json` ditolak sebelum ada penulisan; setiap commit memakai alamat noreply dan pesan tanpa judul; dan perubahan app blog di tengah jalan tidak hilang.
