@@ -162,7 +162,7 @@ Diputuskan 2026-12-26: pemilik blog bisa memasang gambar sendiri. Ini mengganti 
 |---|---|---|
 | Tempat | Sampul tulisan dan di tengah tulisan | Di tengah tulisan |
 | Yang diterima | JPEG, PNG, WebP | GIF, maksimal 8 MB |
-| Diolah di perangkat | Diperkecil sampai sisi terpanjang 1600 px, disimpan ulang. Data lokasi dan data kamera ikut hilang | Dikirim apa adanya, karena menyimpan ulang akan menghentikan gerakannya. Satu bingkai diam dibuat sebagai pengganti |
+| Diolah di perangkat | Diperkecil sampai sisi terpanjang 1600 px, disimpan ulang. Data lokasi dan data kamera ikut hilang | Gambar dan gerakannya tidak diubah. Komentar dan data XMP di dalamnya dibuang (ditambahkan di langkah 8). Satu bingkai diam dibuat sebagai pengganti |
 | Keterangan | Teks alternatif diminta, keterangan gambar opsional | Sama |
 
 - Berkas disimpan di repo `blog`, folder `blog/media/<id tulisan>/`, dengan nama dari hash isinya. Gambar ikut dalam commit yang sama dengan tulisannya, jadi tulisan tidak pernah tayang tanpa gambar.

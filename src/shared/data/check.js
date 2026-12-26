@@ -36,14 +36,14 @@ export const KINDS = ['anime', 'film', 'series'];
 
 export const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** JSON menjadi objek dengan format dan versi yang dikenal, atau gagal seketika. */
-export function parseFile(file, json, format, version) {
+/** JSON menjadi objek dengan format dan versi yang dikenal, atau gagal seketika. `oldest`: versi lama yang masih dibaca. */
+export function parseFile(file, json, format, version, oldest = version) {
   const ctx = new Ctx(file);
   let raw = null;
   try { raw = JSON.parse(json); } catch { ctx.fail('', 'bukan JSON yang utuh'); }
   if (!ctx.problems.length) {
     if (!isObject(raw) || raw.format !== format) ctx.fail('format', `harus "${format}"`);
-    else if (raw.version !== version) ctx.fail('version', Number.isInteger(raw.version) && raw.version > version ? 'lebih baru dari yang dikenal app ini' : `harus ${version}`);
+    else if (!Number.isInteger(raw.version) || raw.version > version || raw.version < oldest) ctx.fail('version', Number.isInteger(raw.version) && raw.version > version ? 'lebih baru dari yang dikenal app ini' : `harus ${version}`);
   }
   ctx.done();
   return { ctx, raw };

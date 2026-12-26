@@ -43,9 +43,8 @@ function picture(ctx, at, r) {
   };
 }
 
-/** @param {boolean} [draft] draf boleh berisi paragraf kosong, dan belum mengenal gambar */
+/** @param {boolean} [draft] draf boleh berisi paragraf kosong */
 export function block(ctx, r, at, draft = false) {
-  if (draft && (r.type === 'image' || r.type === 'gif')) return ctx.fail(`${at}.type`, 'gambar di draf belum didukung');
   switch (r.type) {
     case 'p': case 'h2': case 'quote': return { type: r.type, text: runs(ctx, `${at}.text`, r.text, draft) };
     case 'ul': case 'ol':
@@ -69,6 +68,16 @@ export function titles(ctx, where, v) {
   return out;
 }
 
+/** Sampul tulisan: gambar sendiri, poster dari AniList/TMDB, atau null. */
+export function postCover(ctx, where, v) {
+  if (v === null) return null;
+  if (!isObject(v)) return ctx.fail(where, 'harus objek atau null');
+  return {
+    src: typeof v.src === 'string' && (IMAGE.test(v.src) || RE.cover.test(v.src)) ? v.src : ctx.fail(`${where}.src`, 'harus nama berkas gambar atau alamat sampul AniList/TMDB'),
+    alt: text(ctx, `${where}.alt`, v.alt, { max: 300, empty: true }),
+  };
+}
+
 /** @param {string} file jalan berkas; namanya harus sama dengan slug di dalamnya */
 export function parsePost(file, json) {
   const { ctx, raw } = parseFile(file, json, 'blog-post', 1);
@@ -77,23 +86,13 @@ export function parsePost(file, json) {
     slug: slug(ctx, 'slug', raw.slug),
     title: text(ctx, 'title', raw.title, { max: 150 }),
     subtitle: text(ctx, 'subtitle', raw.subtitle, { max: 300, nullable: true }),
-    cover: null,
+    cover: postCover(ctx, 'cover', raw.cover),
     titles: titles(ctx, 'titles', raw.titles),
     spoiler: bool(ctx, 'spoiler', raw.spoiler),
     body: list(ctx, 'body', raw.body, { min: 1, max: 2000 }, (r, at) => block(ctx, r, at)),
     publishedAt: stamp(ctx, 'publishedAt', raw.publishedAt),
     updatedAt: stamp(ctx, 'updatedAt', raw.updatedAt),
   };
-  if (raw.cover !== null) {
-    if (!isObject(raw.cover)) ctx.fail('cover', 'harus objek atau null');
-    else {
-      const { src } = raw.cover;
-      post.cover = {
-        src: typeof src === 'string' && (IMAGE.test(src) || RE.cover.test(src)) ? src : ctx.fail('cover.src', 'harus nama berkas gambar atau alamat sampul AniList/TMDB'),
-        alt: text(ctx, 'cover.alt', raw.cover.alt, { max: 300, empty: true }),
-      };
-    }
-  }
   if (post.slug && file !== `${DIR}/${post.slug}.json`) ctx.fail('slug', 'harus sama dengan nama berkas');
   return ctx.done(post);
 }

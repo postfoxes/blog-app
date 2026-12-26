@@ -5,12 +5,15 @@ import { readdir, readFile } from 'node:fs/promises';
 import { fromDoc, schema, toDoc } from '../src/kelola/doc.js';
 import { findReviews, readAnilist } from '../src/kelola/titles.js';
 import { exportDrafts, isEmptyDraft, mergeDrafts, newDraft, parseDrafts } from '../src/shared/data/draft.js';
+import { mediaOf } from '../src/shared/data/post.js';
+import { cleanGif } from '../src/shared/data/gif.js';
 import { render } from '../src/build/build.mjs';
 
 const NOW = '2026-12-26T08:00:00.000Z';
 const post = JSON.parse(await readFile('contoh/blog/posts/kenapa-aku-suka-cerita-yang-berjalan-pelan.json', 'utf8'));
-const body = post.body.filter(b => b.type !== 'image' && b.type !== 'gif');
-const draft = (change = {}) => ({ ...newDraft('00000001-aaaa-4aaa-8aaa-aaaaaaaaaaaa', NOW), title: 'Judul', body, titles: post.titles, ...change });
+const { body } = post;
+const media = new Map(await Promise.all(mediaOf(post).map(async n => [n, new Uint8Array(await readFile(`contoh/blog/media/${post.id}/${n}`))])));
+const draft = (change = {}) => ({ ...newDraft('00000001-aaaa-4aaa-8aaa-aaaaaaaaaaaa', NOW), title: 'Judul', cover: post.cover, body, titles: post.titles, ...change });
 
 test('blok tulisan tidak berubah setelah melewati editor', () => {
   const doc = toDoc(body);
@@ -32,21 +35,48 @@ test('kutipan beberapa paragraf digabung dengan baris baru', () => {
   assert.deepEqual(fromDoc(doc), [{ type: 'quote', text: [{ t: 'a\nb' }] }]);
 });
 
-test('ekspor lalu impor mengembalikan draf yang sama, tanpa catatan perangkat', () => {
-  const json = exportDrafts([draft({ rev: 7 })], NOW);
+test('ekspor lalu impor mengembalikan draf yang sama, tanpa catatan perangkat', async () => {
+  const json = exportDrafts([draft({ rev: 7 })], media, NOW);
   assert.ok(!json.includes('"rev"'));
-  assert.deepEqual(parseDrafts(json), [draft()]);
+  assert.ok(media.size >= 3);
+  assert.deepEqual(await parseDrafts(json), { drafts: [draft()], media });
 });
 
-test('berkas impor yang rusak ditolak', () => {
-  const bad = change => () => parseDrafts(exportDrafts([draft(change)], NOW));
-  assert.throws(() => parseDrafts('{'), /masalah/);
-  assert.throws(() => parseDrafts('{"format":"blog-post","version":1}'), /masalah/);
-  assert.throws(bad({ body: [{ type: 'html', text: [] }] }));
-  assert.throws(bad({ body: [{ type: 'p', text: [{ t: 'x', href: 'javascript:alert(1)' }] }] }));
-  assert.throws(bad({ body: [{ type: 'image', src: 'a' }] }));
-  assert.throws(bad({ titles: [{ ...post.titles[0], cover: 'https://a.example/x.jpg' }] }));
-  assert.throws(bad({ id: '../x' }));
+test('berkas impor yang rusak ditolak', async () => {
+  const bad = change => () => parseDrafts(exportDrafts([draft(change)], media, NOW));
+  await assert.rejects(() => parseDrafts('{'), /masalah/);
+  await assert.rejects(() => parseDrafts('{"format":"blog-post","version":1}'), /masalah/);
+  await assert.rejects(bad({ body: [{ type: 'html', text: [] }] }));
+  await assert.rejects(bad({ body: [{ type: 'p', text: [{ t: 'x', href: 'javascript:alert(1)' }] }] }));
+  await assert.rejects(bad({ body: [{ type: 'image', src: 'a' }] }));
+  await assert.rejects(bad({ titles: [{ ...post.titles[0], cover: 'https://a.example/x.jpg' }] }));
+  await assert.rejects(bad({ id: '../x' }));
+});
+
+test('impor menolak gambar yang hilang, diganti, atau salah nama', async () => {
+  const edit = change => { const o = JSON.parse(exportDrafts([draft()], media, NOW)); change(o); return () => parseDrafts(JSON.stringify(o)); };
+  const [name] = media.keys();
+  await assert.rejects(edit(o => { delete o.media[name]; }));
+  await assert.rejects(edit(o => { delete o.media; }));
+  await assert.rejects(edit(o => { o.media[name] = btoa('<script>'); }));
+  await assert.rejects(edit(o => { o.media[name] = '%%'; }));
+});
+
+test('ekspor dari versi sebelum ada gambar masih bisa diimpor', async () => {
+  const text = [{ type: 'p', text: [{ t: 'a' }] }];
+  const o = JSON.parse(exportDrafts([draft({ body: text })], media, NOW));
+  o.version = 1;
+  delete o.media;
+  delete o.drafts[0].cover;
+  assert.deepEqual((await parseDrafts(JSON.stringify(o))).drafts, [draft({ body: text, cover: null })]);
+});
+
+test('GIF yang bersih tidak berubah, yang rusak ditolak', () => {
+  const gif = [...media].find(([n]) => n.endsWith('.gif'))[1];
+  const clean = cleanGif(gif);
+  assert.deepEqual(cleanGif(clean), clean);
+  assert.throws(() => cleanGif(gif.subarray(0, 500)), /rusak/);
+  assert.throws(() => cleanGif(new TextEncoder().encode('GIF89a')), /rusak/);
 });
 
 test('impor tidak pernah menimpa draf yang ada', () => {
@@ -59,6 +89,7 @@ test('impor tidak pernah menimpa draf yang ada', () => {
 test('draf kosong dikenali', () => {
   const blank = newDraft('x', NOW);
   assert.ok(isEmptyDraft(blank) && isEmptyDraft({ ...blank, body: [{ type: 'p', text: [{ t: '  ' }] }, { type: 'ul', items: [[]] }] }));
+  assert.ok(!isEmptyDraft({ ...blank, cover: post.cover }) && !isEmptyDraft({ ...blank, body: body.filter(b => b.type === 'gif') }));
   assert.ok(!isEmptyDraft({ ...blank, body: [{ type: 'p', text: [{ t: 'a' }] }] }) && !isEmptyDraft({ ...blank, title: 'a' }));
 });
 

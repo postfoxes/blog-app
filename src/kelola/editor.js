@@ -4,7 +4,8 @@ import { history, redo, undo } from './vendor/prosemirror-history.js';
 import { inputRules, textblockTypeInputRule, wrappingInputRule } from './vendor/prosemirror-inputrules.js';
 import { keymap } from './vendor/prosemirror-keymap.js';
 import { liftListItem, splitListItem, wrapInList } from './vendor/prosemirror-schema-list.js';
-import { EditorState, Plugin } from './vendor/prosemirror-state.js';
+import { EditorState, Plugin, TextSelection } from './vendor/prosemirror-state.js';
+import { Fragment, Slice } from './vendor/prosemirror-model.js';
 import { EditorView } from './vendor/prosemirror-view.js';
 import { fromDoc, schema, toDoc } from './doc.js';
 import { h } from './dom.js';
@@ -63,11 +64,13 @@ function linkAt(state) {
   return { from: a, to: pos, href: mark.attrs.href };
 }
 
+const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 /**
- * @param {{ body: object[], onChange: () => void }} options
- * @returns {{ dom: HTMLElement, toolbar: HTMLElement[], body: () => object[], focus: () => void, selected: () => { text: string, href: string|null }, link: (href: string|null, text?: string) => void, destroy: () => void }}
+ * @param {{ body: object[], onChange: () => void, urlOf: (name: string) => string|undefined, onPicture: (attrs: object, edit: { change: (attrs: object) => void, remove: () => void, above: () => void }) => void }} options
+ * @returns {{ dom: HTMLElement, toolbar: HTMLElement[], body: () => object[], focus: () => void, selected: () => { text: string, href: string|null }, link: (href: string|null, text?: string) => void, picture: (attrs: object) => void, destroy: () => void }}
  */
-export function createEditor({ body, onChange }) {
+export function createEditor({ body, onChange, urlOf, onPicture }) {
   const dom = h('div');
   const buttons = TOOLS.map(tool => h('button', {
     type: 'button', 'aria-label': tool.label, title: tool.label, class: tool.cls, 'aria-pressed': tool.active && 'false',
@@ -97,6 +100,13 @@ export function createEditor({ body, onChange }) {
         placeholder,
       ],
     }),
+    // Gambar dari draf lain tidak ada di sini, jadi tidak ikut tertempel.
+    transformPasted: slice => {
+      let known = true;
+      slice.content.descendants(n => { if (n.type === N.picture && !urlOf(n.attrs.src)) known = false; });
+      return known ? slice : withoutUnknown(slice);
+    },
+    nodeViews: { picture: pictureView },
     attributes: { class: 'read', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Isi tulisan' },
     dispatchTransaction(tr) {
       const state = view.state.apply(tr);
@@ -106,6 +116,33 @@ export function createEditor({ body, onChange }) {
     },
   });
   paint(view.state);
+
+  function withoutUnknown(slice) {
+    const keep = [];
+    slice.content.forEach(n => { if (n.type !== N.picture || urlOf(n.attrs.src)) keep.push(n); });
+    return new Slice(Fragment.from(keep), keep[0]?.type === N.picture ? 0 : Math.min(slice.openStart, keep.length), keep.at(-1)?.type === N.picture ? 0 : Math.min(slice.openEnd, keep.length));
+  }
+
+  function pictureView(node, _view, getPos) {
+    const a = node.attrs;
+    const edit = h('button.btn.on', { type: 'button', onclick: () => onPicture(a, {
+      change: attrs => view.dispatch(view.state.tr.setNodeMarkup(getPos(), null, { ...a, ...attrs })),
+      remove: () => { const at = getPos(); view.dispatch(view.state.tr.delete(at, at + 1)); },
+      above: () => { addParagraph(getPos()); view.focus(); },
+    }) }, 'Ubah');
+    return {
+      dom: h('figure', null,
+        h(`img${a.width >= 400 && a.width >= a.height ? '.fill' : ''}`, { src: urlOf(a.still && still.matches ? a.still : a.src), alt: a.alt, width: a.width, height: a.height, draggable: 'false' }),
+        a.caption && h('figcaption', null, a.caption), edit),
+      stopEvent: e => edit.contains(e.target),
+    };
+  }
+
+  /** Paragraf kosong baru dengan kursor di dalamnya. */
+  function addParagraph(at) {
+    const tr = view.state.tr.insert(at, N.paragraph.create());
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView());
+  }
 
   return {
     dom,
@@ -118,6 +155,7 @@ export function createEditor({ body, onChange }) {
     },
     /** Memasang tautan di teks yang dipilih atau di tautan pada kursor; tanpa keduanya, `text` disisipkan. null melepas tautan. */
     link(href, text = '') {
+      if (view.state.selection.node) addParagraph(view.state.selection.to);
       const { from, to } = linkAt(view.state);
       let { tr } = view.state;
       if (from === to && href) {
@@ -128,6 +166,18 @@ export function createEditor({ body, onChange }) {
         if (href) tr = tr.addMark(from, to, M.link.create({ href }));
       }
       view.dispatch(tr.scrollIntoView());
+      view.focus();
+    },
+    /** Memasang gambar di bawah blok tempat kursor berada, lalu memindahkan kursor ke bawahnya. */
+    picture(attrs) {
+      const { $from, to } = view.state.selection;
+      const { tr } = view.state;
+      const blank = $from.depth === 1 && $from.parent.type === N.paragraph && !$from.parent.childCount;
+      const at = blank ? $from.before(1) : $from.depth ? $from.after(1) : to;
+      if (blank) tr.delete(at, $from.after(1));
+      tr.insert(at, N.picture.create(attrs));
+      if (tr.doc.nodeAt(at + 1)?.type !== N.paragraph) tr.insert(at + 1, N.paragraph.create());
+      view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 2)).scrollIntoView());
       view.focus();
     },
     destroy: () => view.destroy(),

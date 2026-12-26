@@ -1,29 +1,34 @@
 // Layar depan Kelola: daftar draf, ekspor, dan impor.
 import { DataError } from '../shared/data/check.js';
-import { exportDrafts, mergeDrafts, parseDrafts } from '../shared/data/draft.js';
-import { addDrafts, allDrafts, askPersist } from './storage.js';
+import { draftsMedia, exportDrafts, mergeDrafts, parseDrafts } from '../shared/data/draft.js';
+import { mediaOf } from '../shared/data/post.js';
+import { blobOf } from './images.js';
+import { addDrafts, allDrafts, askPersist, cleanMedia, getMedia } from './storage.js';
 import { ago, alertSheet, button, download, h } from './dom.js';
 
-const IMPORT_MAX = 50 * 1024 * 1024;
+const IMPORT_MAX = 300 * 1024 * 1024;
 
-function row(d) {
+function row(d, coverUrl) {
+  const src = coverUrl || d.titles[0]?.cover;
   return h('li', null,
-    h('div.th', null, d.titles[0]?.cover && h('img', { src: d.titles[0].cover, alt: '', loading: 'lazy' })),
+    h('div.th', null, src && h('img', { src, alt: '', loading: 'lazy' })),
     h('div', null, h('h3.lit', null, d.title.trim() || 'Tanpa judul'), h('p.small', null, `Tulisan · diubah ${ago(d.updatedAt)}`)),
     h('div.act', null, h('a.btn', { href: `#tulis/${d.id}` }, 'Lanjut menulis')));
 }
 
-export const saveExport = drafts => {
+/** @param {Map<string, Uint8Array>} [media] gambar draf; tanpa ini diambil dari penyimpanan */
+export const saveExport = async (drafts, media) => {
+  const images = media || await getMedia(draftsMedia(drafts));
   const now = new Date();
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  download(`draf-blog-${day}.draf.json`, exportDrafts(drafts, now.toISOString()));
+  download(`draf-blog-${day}.draf.json`, exportDrafts(drafts, images, now.toISOString()));
 };
 
 async function importFile(file) {
   if (file.size > IMPORT_MAX) throw new Error('Berkas terlalu besar.');
-  const incoming = parseDrafts(await file.text());
+  const { drafts: incoming, media } = await parseDrafts(await file.text());
   const { add, added, copied, same } = mergeDrafts(await allDrafts(), incoming, () => crypto.randomUUID());
-  await addDrafts(add);
+  await addDrafts(add, media);
   if (add.length) askPersist();
   return [
     added && `${added} draf ditambahkan.`,
@@ -32,8 +37,17 @@ async function importFile(file) {
   ].filter(Boolean).join(' ') || 'Berkas itu tidak berisi draf.';
 }
 
+/** Alamat sementara untuk sampul dari gambar sendiri. */
+async function coverUrls(drafts) {
+  const own = drafts.filter(d => d.cover && mediaOf({ body: [], cover: d.cover }).length);
+  const media = await getMedia(own.map(d => d.cover.src));
+  return new Map(own.filter(d => media.has(d.cover.src)).map(d => [d.id, URL.createObjectURL(blobOf(d.cover.src, media.get(d.cover.src)))]));
+}
+
 export async function listScreen(app) {
   const drafts = await allDrafts();
+  const covers = await coverUrls(drafts);
+  cleanMedia().catch(() => { /* dicoba lagi saat daftar dibuka berikutnya */ });
   const picker = h('input', {
     type: 'file', accept: '.json,application/json', hidden: true,
     async onchange() {
@@ -54,7 +68,10 @@ export async function listScreen(app) {
 
   const refresh = async () => { if (app.contains(root)) { stop(); app.replaceChildren(); await listScreen(app); } };
   const onVisible = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog')) refresh(); };
-  const stop = () => document.removeEventListener('visibilitychange', onVisible);
+  const stop = () => {
+    document.removeEventListener('visibilitychange', onVisible);
+    for (const url of covers.values()) URL.revokeObjectURL(url);
+  };
   document.addEventListener('visibilitychange', onVisible);
 
   const root = h('div', null,
@@ -62,7 +79,7 @@ export async function listScreen(app) {
     h('main.w.acol', null,
       h('div.ahead', null, h('h1.wide', null, 'Isi blog'), h('a.btn.pri', { href: `#tulis/${crypto.randomUUID()}` }, 'Tulis baru')),
       h('h2', null, 'Draf'),
-      drafts.length ? h('ul.items', null, ...drafts.map(row)) : h('p.small', null, 'Belum ada draf.'),
+      drafts.length ? h('ul.items', null, ...drafts.map(d => row(d, covers.get(d.id) || d.cover?.src))) : h('p.small', null, 'Belum ada draf.'),
       h('h2', null, 'Pindahkan draf'),
       h('p.small', null, 'Draf hanya tersimpan di browser ini. Menghapus data situs di browser juga menghapus draf, jadi ekspor sesekali.'),
       h('div.act', null, drafts.length > 0 && button('Ekspor semua draf', () => saveExport(drafts)), button('Impor draf', () => picker.click()), picker)));

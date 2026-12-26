@@ -1,14 +1,21 @@
 // Satu-satunya berkas yang menyentuh penyimpanan browser. Alamat situs ini berbagi penyimpanan dengan app lain
 // di postfoxes.github.io, jadi hanya database `blogkelola` yang boleh dibuka.
+import { draftsMedia } from '../shared/data/draft.js';
+
 const DB = 'blogkelola';
 const DRAFTS = 'drafts';
+// Gambar draf, dengan nama dari hash isinya. Satu gambar bisa dipakai beberapa draf.
+const MEDIA = 'media';
 
 let opening = null;
 
 function open() {
   opening ??= new Promise((done, fail) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(DRAFTS, { keyPath: 'id' });
+    const req = indexedDB.open(DB, 2);
+    req.onupgradeneeded = e => {
+      if (e.oldVersion < 1) req.result.createObjectStore(DRAFTS, { keyPath: 'id' });
+      if (e.oldVersion < 2) req.result.createObjectStore(MEDIA);
+    };
     req.onsuccess = () => {
       const db = req.result;
       // Tab lain dengan versi app yang lebih baru perlu memperbarui database.
@@ -26,12 +33,19 @@ function open() {
 async function transact(mode, work) {
   const db = await open();
   return new Promise((done, fail) => {
-    const tx = db.transaction(DRAFTS, mode, { durability: 'strict' });
+    const tx = db.transaction([DRAFTS, MEDIA], mode, { durability: 'strict' });
     let result;
     tx.oncomplete = () => done(result);
     tx.onabort = () => fail(tx.error || new Error('Penyimpanan dibatalkan.'));
-    work(tx.objectStore(DRAFTS), value => { result = value; });
+    work(tx.objectStore(DRAFTS), value => { result = value; }, tx.objectStore(MEDIA));
   });
+}
+
+/** Menulis gambar yang dipakai draf dan belum tersimpan, dalam transaksi yang sama dengan drafnya. */
+function putMedia(store, drafts, media) {
+  for (const name of draftsMedia(drafts)) {
+    store.getKey(name).onsuccess = e => { if (e.target.result === undefined && media.has(name)) store.put(media.get(name), name); };
+  }
 }
 
 /** Draf terbaru lebih dulu. */
@@ -42,24 +56,47 @@ export async function allDrafts() {
 
 export const getDraft = id => transact('readonly', (store, set) => { store.get(id).onsuccess = e => set(e.target.result ?? null); });
 
+/** @param {string[]} names @returns {Promise<Map<string, Uint8Array>>} gambar yang ada saja */
+export const getMedia = names => transact('readonly', (_, set, store) => {
+  const found = new Map();
+  set(found);
+  for (const name of names) store.get(name).onsuccess = e => { if (e.target.result) found.set(name, e.target.result); };
+});
+
 /**
  * Menyimpan draf. `rev` naik setiap kali disimpan; bila di penyimpanan sudah ada versi lain (diubah atau dihapus di tab lain),
  * versi ini disimpan sebagai salinan supaya tidak ada yang tertimpa.
+ * @param {object} draft @param {Map<string, Uint8Array>} media
  * @returns {Promise<{ id: string, rev: number, copied: boolean }>}
  */
-export const saveDraft = draft => transact('readwrite', (store, set) => {
+export const saveDraft = (draft, media) => transact('readwrite', (store, set, mediaStore) => {
   store.get(draft.id).onsuccess = e => {
     const copied = (e.target.result?.rev ?? 0) !== (draft.rev ?? 0);
     const saved = { ...draft, id: copied ? crypto.randomUUID() : draft.id, rev: copied ? 1 : (draft.rev ?? 0) + 1 };
     store.put(saved);
+    putMedia(mediaStore, [saved], media);
     set({ id: saved.id, rev: saved.rev, copied });
   };
 });
 
 export const deleteDraft = id => transact('readwrite', store => { store.delete(id); });
 
-/** Menambah draf hasil impor. Semua masuk atau tidak sama sekali. */
-export const addDrafts = drafts => transact('readwrite', store => { for (const d of drafts) store.add({ ...d, rev: 1 }); });
+/** Menambah draf hasil impor beserta gambarnya. Semua masuk atau tidak sama sekali. */
+export const addDrafts = (drafts, media) => transact('readwrite', (store, _, mediaStore) => {
+  for (const d of drafts) store.add({ ...d, rev: 1 });
+  putMedia(mediaStore, drafts, media);
+});
+
+/**
+ * Menghapus gambar yang tidak dipakai draf mana pun. Aman walaupun ada tab lain yang sedang menulis: editor memegang
+ * gambarnya sendiri dan menulisnya lagi saat menyimpan.
+ */
+export const cleanMedia = () => transact('readwrite', (store, _, mediaStore) => {
+  store.getAll().onsuccess = e => {
+    const used = new Set(draftsMedia(e.target.result));
+    mediaStore.getAllKeys().onsuccess = k => { for (const name of k.target.result) if (!used.has(name)) mediaStore.delete(name); };
+  };
+});
 
 /** Meminta browser tidak menghapus penyimpanan sendiri saat ruang menipis. */
 export const askPersist = async () => {

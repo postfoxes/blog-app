@@ -43,6 +43,15 @@ export const confirmSheet = (title, text, yes) => sheet(title, close => [
 
 export const alertSheet = (title, text) => sheet(title, close => [h('p', null, text), button('Tutup', () => close(), 'pri')]);
 
+/** Membuka pemilih berkas. Selesai dengan null bila dibatalkan. */
+export const pickFile = accept => new Promise(done => {
+  const input = h('input', { type: 'file', accept, hidden: true, onchange: () => end(input.files[0]), oncancel: () => end() });
+  const end = file => { input.remove(); done(file ?? null); };
+  // Safari hanya memberi tahu hasilnya bila elemennya ada di halaman.
+  document.body.append(input);
+  input.click();
+});
+
 export function download(name, text) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   h('a', { href: url, download: name }).click();

@@ -1,6 +1,18 @@
 // Bentuk tulisan di editor, dan perubahannya dari dan ke blok yang disimpan (docs/design/rencana.md).
 import { Schema } from './vendor/prosemirror-model.js';
-import { isHref } from '../shared/data/post.js';
+import { Ctx } from '../shared/data/check.js';
+import { block, isHref } from '../shared/data/post.js';
+
+const PICTURE = ['type', 'src', 'still', 'alt', 'caption', 'width', 'height'];
+/** Gambar hanya dikenali dari salinan editor ini sendiri. Gambar dari halaman lain tidak ikut tertempel. */
+function readPicture(dom) {
+  try {
+    const raw = JSON.parse(dom.getAttribute('data-gambar'));
+    const ctx = new Ctx('');
+    const b = block(ctx, raw, '');
+    return ctx.problems.length || !b?.src ? false : b;
+  } catch { return false; }
+}
 
 export const schema = new Schema({
   nodes: {
@@ -11,6 +23,12 @@ export const schema = new Schema({
     bullet_list: { group: 'block', content: 'list_item+', parseDOM: [{ tag: 'ul' }], toDOM: () => ['ul', 0] },
     ordered_list: { group: 'block', content: 'list_item+', parseDOM: [{ tag: 'ol' }], toDOM: () => ['ol', 0] },
     list_item: { content: 'paragraph', defining: true, parseDOM: [{ tag: 'li' }], toDOM: () => ['li', 0] },
+    picture: {
+      group: 'block', atom: true, draggable: true,
+      attrs: Object.fromEntries(PICTURE.map(k => [k, { default: null }])),
+      parseDOM: [{ tag: 'figure[data-gambar]', getAttrs: readPicture }],
+      toDOM: node => ['figure', { 'data-gambar': JSON.stringify(node.attrs) }],
+    },
     text: { group: 'inline' },
     hard_break: { group: 'inline', inline: true, selectable: false, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
   },
@@ -45,6 +63,7 @@ export function toDoc(body) {
       case 'h2': return N.heading.create(null, inline(b.text));
       case 'quote': return N.quote.create(null, [p(b.text)]);
       case 'ul': case 'ol': return N[b.type === 'ul' ? 'bullet_list' : 'ordered_list'].create(null, b.items.map(x => N.list_item.create(null, [p(x)])));
+      case 'image': case 'gif': return N.picture.create(b);
       default: throw new Error('Jenis blok tidak dikenal.');
     }
   });
@@ -80,6 +99,10 @@ export function fromDoc(doc) {
       case N.quote: return { type: 'quote', text: runs(...children(node)) };
       case N.bullet_list: case N.ordered_list:
         return { type: node.type === N.bullet_list ? 'ul' : 'ol', items: children(node).map(li => runs(li.firstChild)) };
+      case N.picture: {
+        const { still, ...rest } = node.attrs;
+        return still ? { ...rest, still } : rest;
+      }
       default: throw new Error('Jenis blok tidak dikenal.');
     }
   });
