@@ -1,10 +1,12 @@
-// blog/site.json: judul, perkenalan, warna, dan sematan. Ditulis app Kelola.
+// blog/site.json: judul, perkenalan, warna, dan sematan, dan review atau List yang ditarik.
+// Ditulis app Kelola. Berkas milik Cinescope tidak pernah diubah dari sini, jadi penarikan dicatat di `hidden`.
 import { parseFile, id, list, oneOf, text } from './check.js';
 
 export const FILE = 'blog/site.json';
 export const THEMES = ['kuning', 'langit', 'jambu', 'daun'];
 export const PIN_TYPES = ['post', 'review', 'list'];
 export const PINS_MAX = 3;
+export const HIDE_TYPES = ['review', 'list'];
 
 export function parseSite(json) {
   const { ctx, raw } = parseFile(FILE, json, 'blog-site', 1);
@@ -15,6 +17,10 @@ export function parseSite(json) {
     theme: oneOf(ctx, 'theme', raw.theme, THEMES),
     pinned: list(ctx, 'pinned', raw.pinned, { max: PINS_MAX }, (r, at) => ({
       type: oneOf(ctx, `${at}.type`, r.type, PIN_TYPES),
+      id: id(ctx, `${at}.id`, r.id),
+    })),
+    hidden: list(ctx, 'hidden', raw.hidden, { max: 5500 }, (r, at) => ({
+      type: oneOf(ctx, `${at}.type`, r.type, HIDE_TYPES),
       id: id(ctx, `${at}.id`, r.id),
     })),
   };

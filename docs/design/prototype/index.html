@@ -162,7 +162,7 @@ rev:['blue',[['blue','Dengan rating'],['sonny','Tanpa rating'],['frieren','Spoil
 lis:['ranked',[['ranked','Berperingkat'],['rated','Dengan rating'],['plain','Tanpa peringkat']]],
 tul:['gambar',[['gambar','Dengan gambar dan GIF'],['teks','Teks saja']]],
 edi:['tulis',[['tulis','Menulis'],['sisip','Menyisipkan'],['terbit','Menerbitkan']]],
-kel:['isi',[['isi','Isi blog'],['tarik','Menarik tulisan'],['tampilan','Tampilan'],['koneksi','Koneksi dan cadangan']]],
+kel:['isi',[['isi','Isi blog'],['tarik','Menarik tulisan'],['tarikreview','Menarik review'],['tampilan','Tampilan'],['koneksi','Koneksi dan cadangan']]],
 col:['kuning',[['kuning','Kuning'],['langit','Langit'],['jambu','Jambu'],['daun','Daun']]],
 mode:['light',[['light','Terang'],['dark','Gelap']]]};
 const img=k=>`<img class="cov" src="${C[k]}" alt="Sampul ${T[k][0]}">`;
@@ -220,8 +220,9 @@ if(v==='koneksi')return `<div class="ad">${abar(v)}<div class="w acol"><h1 class
 return `<div class="ad">${abar('isi')}<div class="w acol"><div class="ahead"><h1 class="wide">Isi blog</h1><a href="${e}" class="btn pri">Tulis baru</a></div>
 <h2>Perlu diperbarui</h2><ul class="items">${item('Tulisan','Menonton ulang tidak pernah benar-benar mengulang','ada perubahan yang belum terbit',[['Terbitkan perubahan','#editor-terbit','pri'],['Ubah',e]])}</ul>
 <h2>Draf</h2><ul class="items">${item('Tulisan',ART,'diubah 5 menit lalu',[['Lanjut menulis',e]],M.foto)}${item('Tulisan','Tanpa judul','diubah kemarin',[['Lanjut menulis',e]])}</ul>
-<h2>Terbit</h2><ul class="items">${item('Tulisan','Lagu pembuka yang tidak pernah kulewati','9 Desember 2026',[['Ubah',e],['Tarik','#kelola-tarik']])}${item('Review','PERFECT BLUE','8,5 · 20 Desember 2026',[['Buka','#review-blue'],['Ubah di Cinescope',c]],C.blue)}${item('List','Anime yang paling membekas','7 judul · 22 Desember 2026',[['Buka','#list'],['Ubah di Cinescope',c]],C.frieren)}</ul></div>
-${v==='tarik'?`<div class="veil"><div class="sheet"><h2>Tarik tulisan ini?</h2><p>“Lagu pembuka yang tidak pernah kulewati” hilang dari blog dan kembali menjadi draf.</p><p class="warn">Tulisan dan gambarnya masih bisa ditemukan di riwayat repo publik.</p><div class="two"><a href="${c}" class="btn pri">Tarik</a><a href="${c}" class="btn">Batal</a></div></div></div>`:''}</div>`};
+<h2>Terbit</h2><ul class="items">${item('Tulisan','Lagu pembuka yang tidak pernah kulewati','9 Desember 2026',[['Ubah',e],['Tarik','#kelola-tarik']])}${item('Review','PERFECT BLUE','8,5 · 20 Desember 2026',[['Buka','#review-blue'],['Tarik','#kelola-tarikreview']],C.blue)}${item('List','Anime yang paling membekas','7 judul · 22 Desember 2026',[['Buka','#list'],['Tarik','#kelola-tarikreview']],C.frieren)}</ul>
+<h2>Ditarik</h2><ul class="items">${item('Review','Sonny Boy','ditarik kemarin',[['Tampilkan lagi',c]],C.sonny)}</ul></div>
+${v==='tarikreview'?`<div class="veil"><div class="sheet"><h2>Tarik review ini?</h2><p>Review PERFECT BLUE hilang dari blog. Kamu bisa menampilkannya lagi dari sini.</p><p class="warn">Teksnya masih ada di data publik. Untuk menghapusnya dari sana, tarik juga dari Cinescope. Riwayat repo tetap menyimpannya.</p><div class="two"><a href="${c}" class="btn pri">Tarik</a><a href="${c}" class="btn">Batal</a></div></div></div>`:''}${v==='tarik'?`<div class="veil"><div class="sheet"><h2>Tarik tulisan ini?</h2><p>“Lagu pembuka yang tidak pernah kulewati” hilang dari blog dan kembali menjadi draf.</p><p class="warn">Tulisan dan gambarnya masih bisa ditemukan di riwayat repo publik.</p><div class="two"><a href="${c}" class="btn pri">Tarik</a><a href="${c}" class="btn">Batal</a></div></div></div>`:''}</div>`};
 const N={depan:'Kartu tulisan lebar dengan huruf baca, kartu review kecil bersampul dan berating, List berupa deretan sampul di bidang gelap.',
 review:'Di HP, sampul, judul, dan rating ada di layar pertama pada bingkai 360×640. Info tonton berada di bawah garis kepala halaman.',
 tulisan:'Sampul, gambar, dan GIF semuanya opsional. Gambar dan GIF di sini buatan sendiri sebagai contoh.',

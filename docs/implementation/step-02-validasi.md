@@ -34,6 +34,7 @@ Yang hanya menjadi peringatan: sematan ke isi yang sudah ditarik, tautan dalam b
 - Tautan di tulisan boleh `https://…`, atau tautan dalam blog berbentuk `r/<slug>/`, `t/<slug>/`, dan `l/<slug>/`. Dengan bentuk ini, tautan tetap benar bila alamat situs berubah.
 - Nama berkas gambar adalah 32 karakter pertama SHA-256 dari isinya, dan kecocokannya diperiksa. Gambar biasa paling besar 5 MB, GIF 8 MB.
 - Symlink ditolak. Token yang bocor bisa membuat symlink di repo data untuk menarik berkas lain dari mesin GitHub Actions ke situs publik.
+- `blog/site.json` punya `hidden`: review dan List yang ditarik dari app Kelola (permintaan user, 2026-12-26).
 - `kind` review harus cocok dengan awalan `titleId`.
 
 ## Cara menguji

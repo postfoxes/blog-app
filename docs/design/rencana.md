@@ -62,11 +62,13 @@ Format berkas Cinescope ada di [kontrak data](../kontrak-data-cinescope.md).
   "author": "Nama penulis",
   "intro": "Perkenalan singkat, teks biasa, maksimal 500 karakter",
   "theme": "kuning",
-  "pinned": [{ "type": "post", "id": "…" }, { "type": "review", "id": "…" }]
+  "pinned": [{ "type": "post", "id": "…" }, { "type": "review", "id": "…" }],
+  "hidden": [{ "type": "review", "id": "…" }]
 }
 ```
 
 - `theme` adalah nama salah satu paket warna yang disediakan app, bukan kode warna bebas, supaya kontras teks selalu terjaga dan tidak ada CSS yang bisa disisipkan lewat data.
+- `hidden` berisi review dan List yang ditarik dari app Kelola. Keduanya tidak tampil di blog, termasuk halamannya sendiri.
 - Paling banyak 3 sematan. Sematan yang menunjuk ke isi yang sudah ditarik dilewati, dan app Kelola menandainya.
 
 ### `blog/posts/<slug>.json`
@@ -141,7 +143,14 @@ Versi HP belum terlihat, karena jendela Chrome tidak bisa dikecilkan ke lebar HP
 |---|---|---|
 | Draf | Tulisan yang belum pernah terbit | Lanjut menulis, terbitkan, hapus |
 | Perlu diperbarui | Tulisan terbit yang punya draf perubahan, sematan yang tujuannya sudah hilang, terbitan yang gagal diproses | Terbitkan perubahan, perbaiki |
-| Terbit | Tulisan, review, dan List | Tulisan: ubah, tarik. Review dan List: buka, dan tautan "Ubah di Cinescope" |
+| Terbit | Tulisan, review, dan List | Tulisan: ubah, tarik. Review dan List: buka, tarik |
+| Ditarik | Review dan List yang ditarik dari sini | Tampilkan lagi |
+
+### Menarik review dan List
+
+Diputuskan 2026-12-26: di app blog, review dan List hanya bisa ditarik. Tautan "Ubah di Cinescope" dihapus.
+
+Penarikan dicatat di `hidden` pada `blog/site.json`, bukan dengan menghapus isi `cinescope/`. Jadi pembagian penulis berkas tetap utuh, dan penarikan bisa dibatalkan. Akibatnya, teks review yang ditarik dari sini masih ada di `cinescope/reviews.json` yang publik sampai ditarik juga dari Cinescope. App menyebutkannya sebelum menarik. Mengirim ulang review yang sama dari Cinescope tidak menampilkannya lagi. Tanda yang tujuannya sudah tidak ada dibuang saat app Kelola menyimpan pengaturan.
 
 **Batas:** app blog tidak bisa tahu bahwa sebuah catatan di Cinescope sudah berubah tetapi belum dikirim ulang. Tanda itu sudah ada di Cinescope 2.6.0 dan tetap di sana. Membacanya dari sini berarti menyentuh penyimpanan `cs.*`, yang dilarang.
 

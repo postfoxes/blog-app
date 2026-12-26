@@ -10,8 +10,8 @@ const newest = (a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.
 
 /**
  * @param {{ list: () => Promise<string[]>, read: (path: string) => Promise<Uint8Array> }} source
- * @returns {Promise<{ site: object, reviews: object[], lists: object[], posts: object[], media: Map<string, Uint8Array>, warnings: string[] }>}
- *   Isi diurutkan dari yang terbaru. Kunci `media`: "<id tulisan>/<nama berkas>".
+ * @returns {Promise<{ site: object, reviews: object[], lists: object[], posts: object[], hidden: { reviews: object[], lists: object[] }, media: Map<string, Uint8Array>, warnings: string[] }>}
+ *   `reviews` dan `lists` hanya berisi yang tampil; yang ditarik ada di `hidden`. Isi diurutkan dari yang terbaru. Kunci `media`: "<id tulisan>/<nama berkas>".
  * @throws {DataError} berisi semua masalah sekaligus
  */
 export async function loadData(source) {
@@ -34,8 +34,8 @@ export async function loadData(source) {
   };
 
   const site = await attempt(SITE, parseSite);
-  const reviews = await attempt(REVIEWS, parseReviews, []);
-  const lists = await attempt(LISTS, parseLists, []);
+  const allReviews = await attempt(REVIEWS, parseReviews, []);
+  const allLists = await attempt(LISTS, parseLists, []);
   const posts = [];
   for (const path of [...paths].filter(p => p.startsWith(`${POSTS}/`)).sort()) {
     if (!path.endsWith('.json')) { warnings.push(`${path}: bukan tulisan, dilewati`); continue; }
@@ -59,6 +59,11 @@ export async function loadData(source) {
   for (const path of paths) {
     if (path.startsWith(`${MEDIA}/`) && !media.has(path.slice(MEDIA.length + 1))) warnings.push(`${path}: tidak dipakai, dilewati`);
   }
+  const withdrawn = new Set(site.hidden.map(h => `${h.type}:${h.id}`));
+  const isHidden = type => x => withdrawn.has(`${type}:${x.id}`);
+  const split = (all, type) => [all.filter(x => !isHidden(type)(x)).sort(newest), all.filter(isHidden(type)).sort(newest)];
+  const [reviews, hiddenReviews] = split(allReviews, 'review');
+  const [lists, hiddenLists] = split(allLists, 'list');
   const ids = { post: posts, review: reviews, list: lists };
   for (const p of site.pinned) if (!ids[p.type].some(x => x.id === p.id)) warnings.push(`${SITE} pinned: sematan ${p.type} tidak ditemukan, dilewati`);
   const slugs = { t: posts, r: reviews, l: lists };
@@ -68,5 +73,5 @@ export async function loadData(source) {
       if (!slugs[type].some(x => x.slug === slug)) warnings.push(`${POSTS}/${post.slug}.json: tautan ${href} tidak punya tujuan`);
     }
   }
-  return { site, reviews: reviews.sort(newest), lists: lists.sort(newest), posts: posts.sort(newest), media, warnings };
+  return { site, reviews, lists, posts: posts.sort(newest), hidden: { reviews: hiddenReviews, lists: hiddenLists }, media, warnings };
 }

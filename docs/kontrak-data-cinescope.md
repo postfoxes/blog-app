@@ -32,7 +32,7 @@ Aturan untuk kedua penulis:
 Sebelum menulis, Cinescope memeriksa bahwa `blog/site.json` ada dan berisi `"format": "blog-site"`. Bila tidak, Cinescope berhenti dengan pesan: "Repo ini belum disiapkan oleh app blog."
 
 - Cinescope tidak lagi menyiapkan repo kosong dan tidak membuat `README.md`.
-- `version` di `blog/site.json` tidak perlu diperiksa Cinescope. Kolom yang boleh dibaca: `title` dan `author`, hanya untuk ditampilkan.
+- `version` di `blog/site.json` tidak perlu diperiksa Cinescope. Kolom yang boleh dibaca: `title` dan `author` untuk ditampilkan, serta `hidden`.
 
 Cinescope 2.6.0 menolak repo yang akarnya berisi folder yang tidak dikenal dan tidak punya `reviews.json` di akar. Repo yang sudah disiapkan app blog masuk dalam kelompok itu, jadi versi lama berhenti sebelum menulis. Repo yang **masih kosong** tidak terlindungi.
 
@@ -161,6 +161,19 @@ Halaman baru tampil setelah workflow blog selesai, jadi Cinescope menulis "Terki
 
 Menarik review atau List berarti menghapus entrinya dari berkas. Cinescope wajib memberi tahu bahwa isi lama masih bisa ditemukan di riwayat repo publik.
 
+### Ditarik dari app blog
+
+App blog juga bisa menarik review dan List. Ia tidak mengubah berkas `cinescope/`, tetapi mencatatnya di `blog/site.json`:
+
+```json
+"hidden": [{ "type": "review", "id": "…" }, { "type": "list", "id": "…" }]
+```
+
+- Blog tidak menampilkan isi yang ada di `hidden`, walaupun Cinescope mengirimnya lagi.
+- Cinescope membaca `hidden` setiap kali membaca repo, dan menampilkan "Disembunyikan di blog" pada catatan itu, bukan "Terbit".
+- Cinescope tidak pernah mengubah `hidden`. Menampilkannya lagi dilakukan di app blog.
+- Menarik dari Cinescope menghapus datanya dari berkas, jadi itu yang dipakai bila teksnya sendiri harus hilang dari berkas publik terbaru.
+
 ## Versi
 
 - Menambah kolom yang boleh diabaikan: versi tetap. Pembaca mengabaikan kolom yang tidak dikenal, dan penulis mempertahankannya saat menulis ulang.
@@ -178,5 +191,6 @@ Menarik review atau List berarti menghapus entrinya dari berkas. Cinescope wajib
 7. Pesan commit umum tanpa judul, misalnya "Perbarui review".
 8. Baru: terbitkan, perbarui, dan tarik List, dengan pilihan "Sertakan rating" dan tanda "perlu diperbarui" seperti pada review.
 9. Pesan tentang riwayat publik saat menarik.
+10. Baca `hidden` dari `blog/site.json`, dan tampilkan "Disembunyikan di blog".
 
 Selesai bila tes Cinescope membuktikan: berkas di luar `cinescope/` tidak berubah setelah terbit; kolom `rating` tidak ada bila pilihan mati; repo tanpa `blog/site.json` ditolak sebelum ada penulisan; dan perubahan app blog di tengah jalan tidak hilang.

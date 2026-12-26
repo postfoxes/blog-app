@@ -8,6 +8,8 @@ try {
   const d = await loadData(diskSource(dir));
   for (const w of d.warnings) console.log(`Peringatan: ${w}`);
   console.log(`DITERIMA: ${d.reviews.length} review, ${d.lists.length} List, ${d.posts.length} tulisan, ${d.media.size} gambar.`);
+  const gone = d.hidden.reviews.length + d.hidden.lists.length;
+  if (gone) console.log(`Ditarik dari Kelola: ${gone}.`);
 } catch (e) {
   const problems = e instanceof DataError ? e.problems : [e.message];
   console.error(`DITOLAK: ${problems.length} masalah`);

@@ -79,6 +79,8 @@ const BAD = [
   ['site', 'perkenalan terlalu panjang', top({ intro: 'a'.repeat(501) }), 'intro'],
   ['site', 'empat sematan', top({ pinned: ['a', 'b', 'c', 'd'].map(id => ({ type: 'post', id })) }), 'pinned'],
   ['site', 'sematan ganda', top({ pinned: [{ type: 'post', id: 'a' }, { type: 'post', id: 'a' }] }), 'pinned'],
+  ['site', 'menyembunyikan tulisan', top({ hidden: [{ type: 'post', id: 'a' }] }), 'hidden'],
+  ['site', 'daftar yang ditarik hilang', r => { delete r.hidden; }, 'hidden'],
   ['post', 'slug berbeda dari nama berkas', top({ slug: 'lain' }), 'slug'],
   ['post', 'tulisan tanpa isi', top({ body: [] }), 'body'],
   ['post', 'blok HTML', body({ type: 'html', html: '<b>' }), 'type'],

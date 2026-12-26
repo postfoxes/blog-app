@@ -44,6 +44,15 @@ test('blog baru: hanya site.json sudah cukup', async () => {
   assert.equal(d.warnings.length, 1);   // sematan ke tulisan yang tidak ada
 });
 
+test('review dan List yang ditarik dari Kelola tidak ikut tampil', async () => {
+  const all = await loadData(disk);
+  const [review, list] = [all.reviews.find(r => r.slug.startsWith('sousou-no-frieren')), all.lists[0]];
+  const d = await loadData(await memory(edit(SITE, r => { r.hidden = [{ type: 'review', id: review.id }, { type: 'list', id: list.id }]; })));
+  assert.ok(!d.reviews.some(r => r.id === review.id) && !d.lists.some(l => l.id === list.id));
+  assert.deepEqual([d.hidden.reviews[0].id, d.hidden.lists[0].id], [review.id, list.id]);
+  assert.match(d.warnings.join(), /tidak punya tujuan/);   // tulisan contoh menautkan review itu
+});
+
 test('site.json hilang, gambar hilang, dan teks bukan UTF-8 ditolak', async () => {
   await rejects(f => f.delete(SITE), /site\.json: tidak ada/);
   await rejects(f => { for (const p of [...f.keys()]) if (p.endsWith('.gif')) f.delete(p); }, /gambar tidak ada/);
