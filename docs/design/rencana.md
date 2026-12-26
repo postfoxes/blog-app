@@ -154,6 +154,14 @@ Penarikan dicatat di `hidden` pada `blog/site.json`, bukan dengan menghapus isi 
 
 **Batas:** app blog tidak bisa tahu bahwa sebuah catatan di Cinescope sudah berubah tetapi belum dikirim ulang. Tanda itu sudah ada di Cinescope 2.6.0 dan tetap di sana. Membacanya dari sini berarti menyentuh penyimpanan `cs.*`, yang dilarang.
 
+### Mode dan versi
+
+Diputuskan 2026-12-26, dikerjakan di langkah 10:
+
+- **Mode blog:** ikuti perangkat (bawaan), selalu terang, atau selalu gelap. Berlaku untuk semua pembaca setelah diterbitkan. Pembaca tidak mendapat tombol sendiri, karena halaman publik tidak memakai JavaScript.
+- **Mode Kelola:** ikuti perangkat (bawaan), terang, atau gelap. Disimpan di perangkat dan langsung berlaku.
+- **Versi baru Kelola dimuat otomatis.** GitHub Pages membolehkan browser menyimpan berkas lama sampai 10 menit, sehingga setelah pembaruan app bisa tetap memakai versi lama.
+
 ## Gambar dan GIF di tulisan
 
 Diputuskan 2026-12-26: pemilik blog bisa memasang gambar sendiri. Ini mengganti preferensi awal yang hanya memakai sampul dari AniList dan TMDB. Sampul dari kedua layanan itu tetap bisa dipilih.
@@ -203,5 +211,5 @@ Komentar, statistik pembaca, RSS, kartu Instagram Story, video, beberapa penulis
 
 - Mesin pencari boleh mengindeks blog.
 - Tulisan juga punya tanda spoiler, dengan perilaku yang sama seperti review.
-- Mode terang dan gelap mengikuti perangkat pembaca.
+- Mode terang dan gelap mengikuti perangkat pembaca, kecuali pemilik memilih mode tetap (lihat "Mode dan versi").
 - Jumlah isi sampai ribuan masih wajar; halaman depan menampilkan yang terbaru dan sisanya ada di halaman arsip per jenis.
