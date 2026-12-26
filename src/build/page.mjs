@@ -9,7 +9,7 @@ const meta = (name, value) => (value ? `<meta property="${name}" content="${esc(
  * @param {object} p
  * @param {{ title: string, theme: string }} p.site
  * @param {string|null} p.base alamat lengkap situs, diakhiri "/", atau null bila belum diketahui
- * @param {string} p.path jalan halaman dari akar situs: '' atau 'r/<slug>/'
+ * @param {string|null} p.path jalan halaman dari akar situs: '' atau 'r/<slug>/'; null untuk halaman tanpa alamat tetap (404)
  * @param {string} p.title
  * @param {string} p.description teks yang boleh terlihat tanpa membuka halaman; jangan pernah isi spoiler
  * @param {string|null} [p.image] alamat lengkap gambar
@@ -17,8 +17,8 @@ const meta = (name, value) => (value ? `<meta property="${name}" content="${esc(
  * @param {string} p.body HTML yang sudah aman
  */
 export function page({ site, base, path, title, description, image = null, type = 'website', body }) {
-  const root = '../'.repeat(path.split('/').length - 1);
-  const url = base && base + path;
+  const root = path === null ? new URL(base).pathname : '../'.repeat(path.split('/').length - 1);
+  const url = path !== null && base ? base + path : null;
   return `<!DOCTYPE html>
 <html lang="id" data-warna="${esc(site.theme)}">
 <head>
@@ -28,7 +28,7 @@ export function page({ site, base, path, title, description, image = null, type 
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>${esc(title)}</title>
-${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${url ? `<link rel="canonical" href="${esc(url)}">\n` : ''}${meta('og:type', type)}${meta('og:site_name', site.title)}${meta('og:title', title)}${meta('og:description', description)}${meta('og:url', url)}${meta('og:image', image)}<link rel="stylesheet" href="${root}style.css">
+${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${path === null ? '<meta name="robots" content="noindex">\n' : ''}${url ? `<link rel="canonical" href="${esc(url)}">\n` : ''}${meta('og:type', type)}${meta('og:site_name', site.title)}${meta('og:title', title)}${meta('og:description', description)}${meta('og:url', url)}${meta('og:image', image)}<link rel="stylesheet" href="${root}style.css">
 </head>
 <body>
 ${body}

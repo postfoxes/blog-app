@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadData } from '../shared/data/load.js';
 import { diskSource } from './disk.mjs';
-import { archivePage, homePage } from './home.mjs';
+import { archivePage, homePage, notFoundPage } from './home.mjs';
 import { listPage, listPath } from './list.mjs';
 import { SECTIONS } from './page.mjs';
 import { postPage, postPath } from './post.mjs';
@@ -42,7 +42,14 @@ export async function renderSite(data, base = null) {
   for (const p of data.posts) files.set(`${postPath(p)}index.html`, postPage(p, ctx));
   for (const l of data.lists) files.set(`${listPath(l)}index.html`, listPage(l, ctx));
   for (const [name, bytes] of data.media) files.set(`media/${name}`, bytes);
+  if (base) files.set('404.html', notFoundPage(ctx));
   return files;
+}
+
+/** Isi build.json: commit data dan commit kode yang sedang tayang. App Kelola membacanya untuk tahu kapan terbitan tampil. */
+export function buildInfo(commit, app) {
+  const sha = v => (/^[0-9a-f]{40}$/.test(v ?? '') ? v : null);
+  return `${JSON.stringify({ format: 'blog-build', version: 1, commit: sha(commit), app: sha(app) })}\n`;
 }
 
 /** Alamat situs harus lengkap dan diakhiri garis miring, atau tidak diberikan. */

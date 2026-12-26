@@ -28,7 +28,7 @@ test('semua berkas lokal yang dirujuk halaman benar-benar ada', () => {
     if (!name.endsWith('.html') || name.startsWith('kelola/')) continue;
     for (const [, url] of content.matchAll(/(?:src|srcset|href)="([^"]+)"/g)) {
       if (/^https:/.test(url)) continue;
-      const path = new URL(url, `https://x.example/${name}`).pathname.slice(1);
+      const path = new URL(url, `https://x.example/blog/${name}`).pathname.replace('/blog/', '');
       assert.ok(files.has(path.endsWith('/') || !path ? `${path}index.html` : path), `${name}: ${url}`);
     }
   }

@@ -22,7 +22,7 @@ export function siteServer(files) {
     const name = path?.startsWith(BASE) ? path.slice(BASE.length) : null;
     if (name && files.has(`${name}/index.html`)) return go(`${encodeURI(path)}/`);
     const file = name === '' || name?.endsWith('/') ? `${name}index.html` : name;
-    if (!files.has(file)) return res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Tidak ditemukan');
+    if (!files.has(file)) return res.writeHead(404, { 'Content-Type': TYPES['.html'] }).end(files.get('404.html') ?? 'Tidak ditemukan');
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).end(files.get(file));
   });
 }

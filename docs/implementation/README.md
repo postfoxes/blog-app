@@ -14,8 +14,8 @@ Satu langkah dikerjakan, diuji, dan disetujui sebelum langkah berikutnya. Setiap
 | 2 | Data dan validasi | Validator keempat jenis berkas, contoh data wajar dan data jahat | Skrip: data wajar diterima, setiap data jahat ditolak dengan alasan | Selesai 2026-12-26 ([log](logs/step-02-validasi-log.md)) |
 | 3 | Halaman review | Halaman review dari contoh data, termasuk tanpa rating, tanpa sampul, dan spoiler | Buka di 360 px dan desktop, bandingkan dengan contoh tampilan | Selesai 2026-12-26 ([log](logs/step-03-review-log.md)) |
 | 4 | Halaman tulisan dan List | Kedua jenis halaman, dengan tautan ke review | Sama seperti langkah 3 | Selesai 2026-12-26 ([log](logs/step-04-tulisan-list-log.md)) |
-| 5 | Halaman depan dan arsip | Perkenalan, sematan, kartu per jenis, pratinjau tautan | Skrip memeriksa teks spoiler tidak ada di halaman depan dan deskripsi tautan | [Menunggu konfirmasi](step-05-halaman-depan.md) |
-| 6 | Tayang di GitHub Pages | Repo `blog`, workflow, `build.json` | Buka alamat publik; kirim data rusak dan pastikan situs lama tetap tayang | Belum |
+| 5 | Halaman depan dan arsip | Perkenalan, sematan, kartu per jenis, pratinjau tautan | Skrip memeriksa teks spoiler tidak ada di halaman depan dan deskripsi tautan | Selesai 2026-12-26 ([log](logs/step-05-halaman-depan-log.md)) |
+| 6 | Tayang di GitHub Pages | Repo `blog`, workflow, `build.json` | Buka alamat publik; kirim data rusak dan pastikan situs lama tetap tayang | [Menunggu izin mengirim](step-06-tayang.md) |
 | 7 | Editor dan draf di perangkat | Menulis, simpan otomatis, menautkan judul, ekspor dan impor | Tulis di HP, tutup browser, buka lagi; pindahkan lewat berkas | Belum |
 | 8 | Gambar dan GIF | Sampul dan sisipan di tulisan, pengolahan di perangkat | Skrip memeriksa data lokasi hilang, GIF tetap bergerak, dan berkas palsu ditolak | Belum |
 | 9 | Terbit dari app | Token, terbit, perbarui, tarik, peringatan riwayat | Terbitkan satu tulisan uji sampai tampil, lalu tarik | Belum |

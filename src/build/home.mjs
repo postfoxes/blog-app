@@ -70,6 +70,23 @@ ${blocks.join('\n') || '<p class="w sec">Belum ada tulisan.</p>'}
   });
 }
 
+/** GitHub Pages menampilkan berkas ini untuk alamat apa pun yang tidak ada, jadi tautannya memakai jalan lengkap. */
+export function notFoundPage(ctx) {
+  const { site, base } = ctx;
+  const root = new URL(base).pathname;
+  return page({
+    site, base, path: null, title: `Halaman tidak ada · ${site.title}`, description: '',
+    body: `${bar(ctx, root)}
+<main class="w">
+<header class="lhead">
+<h1 class="wide">Halaman tidak ada</h1>
+<p class="small">Alamatnya mungkin salah, atau isinya sudah ditarik.</p>
+</header>
+<p class="more"><a href="${root}">Buka halaman depan</a></p>
+</main>`,
+  });
+}
+
 /** Semua isi satu jenis, dari yang terbaru. */
 export function archivePage(dir, data, ctx) {
   const { site, base } = ctx;
