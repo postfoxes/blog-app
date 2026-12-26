@@ -1,0 +1,27 @@
+// Tulisan angka, tanggal, dan cuplikan untuk halaman publik.
+import { esc } from '../shared/escape.js';
+
+const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+/** 85 menjadi "8,5"; 100 menjadi "10,0". */
+export const rating = n => `${Math.floor(n / 10)},${n % 10}`;
+
+/** "2026-12-20" menjadi "20 Desember 2026". */
+export function longDate(day) {
+  const [y, m, d] = day.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** Cuplikan satu baris, dipotong di batas kata. */
+export function clip(text, max) {
+  const s = text.replace(/\s+/g, ' ').trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  const word = s.slice(0, max).replace(/\s+\S*$/, '');
+  // Tanpa spasi yang layak: potong di mana saja, asal tidak membelah satu karakter emoji.
+  return `${(word.length > max / 2 ? word : cut.replace(/[\ud800-\udbff]$/, '')).replace(/[\s,.;:]+$/, '')}…`;
+}
+
+/** Teks biasa menjadi paragraf: baris kosong memisah paragraf, baris baru tunggal tetap baris baru. */
+export const paragraphs = text => text.split(/\n[^\S\n]*(?:\n[^\S\n]*)+/).map(s => s.trim()).filter(Boolean)
+  .map(s => `<p>${esc(s).replace(/\n/g, '<br>')}</p>`).join('\n');

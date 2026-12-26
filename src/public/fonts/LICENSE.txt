@@ -4,3 +4,6 @@ SIL Open Font License 1.1 (https://openfontlicense.org):
 - Archivo (archivo-latin-var.woff2) — Copyright 2020 The Archivo Project Authors
   (https://github.com/Omnibus-Type/Archivo). Subset: Latin + Latin Extended-A,
   weight 400–900, width 100–125 %.
+- Literata (literata-*.woff2) — Copyright 2017 The Literata Project Authors
+  (https://github.com/googlefonts/literata). Subset: Latin and Latin Extended,
+  optical size 7–72, weight 400–800 (italic 400–700).

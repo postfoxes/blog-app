@@ -1,10 +1,89 @@
 @font-face { font-family: "Archivo"; src: url("fonts/archivo-latin-var.woff2") format("woff2"); font-weight: 400 900; font-stretch: 100% 125%; font-display: swap; }
-:root { color-scheme: light dark; --field: #ffd23f; --on: #17150f; --paper: light-dark(#fff, #17181b); --ink: light-dark(#17181b, #ececee); }
+@font-face { font-family: "Literata"; src: url("fonts/literata-latin-ext.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Literata"; src: url("fonts/literata-latin.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Literata"; src: url("fonts/literata-italic-latin-ext.woff2") format("woff2"); font-style: italic; font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Literata"; src: url("fonts/literata-italic-latin.woff2") format("woff2"); font-style: italic; font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root { color-scheme: light dark; --field: #ffd23f; --on: #17150f; --paper: light-dark(#fff, #17181b); --ink: light-dark(#17181b, #ececee); --mute: light-dark(#5c5f66, #a2a5ad); --line: light-dark(#dcdde1, #36383e); --heart: #b3261e; --sans: "Archivo", system-ui, sans-serif; --serif: "Literata", Georgia, serif; }
+[data-warna=langit] { --field: #a5d3ff; }
+[data-warna=jambu] { --field: #ffb8ca; }
+[data-warna=daun] { --field: #c0e393; }
+
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 "Archivo", system-ui, sans-serif; overflow-wrap: break-word; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-h1, p { margin: 0; }
-.hello { background: var(--field); color: var(--on); padding: 64px max(20px, 50vw - 500px) 40px; }
-.hello h1 { font-size: clamp(34px, 9vw, 68px); font-stretch: 125%; font-weight: 800; letter-spacing: -.015em; line-height: 1.08; text-wrap: balance; }
-.hello p { margin-top: 12px; max-width: 46ch; font-size: clamp(17px, 2.4vw, 21px); }
-main { padding: 36px max(20px, 50vw - 500px); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--sans); overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+a { color: inherit; text-underline-offset: .15em; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.w { width: 100%; max-width: 1080px; margin-inline: auto; padding-inline: 20px; }
+.field { background: var(--field); color: var(--on); }
+.wide { font-stretch: 125%; font-weight: 800; letter-spacing: -.015em; line-height: 1.08; text-wrap: balance; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bar { min-height: 52px; display: flex; align-items: center; font-weight: 700; font-size: 15px; }
+.bar a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
+
+/* Sampul */
+.cov { display: block; width: 100%; height: auto; aspect-ratio: 230 / 326; object-fit: cover; border-radius: 4px; background: rgb(0 0 0 / .08); }
+.blank { display: grid; place-items: center; font-stretch: 125%; font-weight: 800; font-size: 56px; }
+
+/* Kepala halaman review */
+.rhead { display: grid; grid-template-columns: 124px 1fr; gap: 20px 18px; align-items: center; padding-block: 8px 28px; }
+.rhead h1 { font-size: 27px; }
+.rhead h1.long { font-size: 21px; }
+.rhead h1.xlong { font-size: 17px; }
+.rhead .sub { margin-top: 6px; font-size: 15px; line-height: 1.35; }
+.rhead .meta { margin-top: 10px; font-size: 13px; }
+.score { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding-top: 6px; }
+.score b { font-stretch: 125%; font-weight: 800; font-size: 92px; line-height: .86; letter-spacing: -.05em; }
+.heart { color: var(--heart); font-size: 30px; line-height: 1; }
+.facts { padding-block: 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--mute); }
+.source { max-width: 660px; margin: 28px auto 0; font-size: 14px; color: var(--mute); }
+
+/* Kolom baca */
+.read { max-width: 660px; margin: 26px auto 0; font: 400 18px/1.68 var(--serif); }
+.read p { margin-bottom: 1.05em; }
+.sp summary { list-style: none; cursor: pointer; margin-bottom: 20px; padding: 18px 20px; border-radius: 8px; background: var(--field); color: var(--on); font: 600 16px/1.4 var(--sans); }
+.sp summary::-webkit-details-marker { display: none; }
+.sp summary u { display: block; margin-top: 4px; font-weight: 500; }
+.sp[open] summary u { display: none; }
+
+/* Halaman depan (sementara) */
+.hello { padding-block: 64px 36px; }
+.hello h1 { font-size: 36px; }
+.hello p { margin-top: 12px; max-width: 46ch; font-size: 17px; }
+.plainlist { list-style: none; margin: 24px 0; padding: 0; }
+.plainlist a { display: flex; align-items: center; min-height: 44px; }
+
+footer { margin-top: 40px; padding-block: 26px 34px; font-size: 13px; color: var(--mute); }
+
+@media (min-width: 760px) {
+  .w { padding-inline: 40px; }
+  .bar { min-height: 64px; }
+  /* Tablet: judul di atas rating, sampul di kanan */
+  .rhead { grid-template-columns: 1fr 230px; grid-template-rows: 1fr auto; gap: 20px 44px; padding-block: 20px 44px; }
+  .rhead.nos { grid-template-rows: auto; }
+  .rhead .cov { grid-column: 2; grid-row: 1 / -1; }
+  .rhead .rt { grid-column: 1; grid-row: 1; }
+  .score { grid-column: 1; grid-row: 2; }
+  .score b { font-size: 132px; }
+  .heart { font-size: 36px; }
+  .blank { font-size: 96px; }
+  .rhead h1 { font-size: clamp(32px, 4.4vw, 50px); }
+  .rhead h1.long { font-size: clamp(24px, 3vw, 34px); }
+  .rhead h1.xlong { font-size: clamp(20px, 2.2vw, 25px); }
+  .rhead .sub { margin-top: 12px; font-size: 20px; }
+  .rhead .meta { margin-top: 18px; font-size: 15px; }
+  .facts { padding-block: 20px; }
+  .read { font-size: 20px; }
+  .hello h1 { font-size: 68px; }
+  .hello p { font-size: 21px; }
+}
+
+@media (min-width: 1080px) {
+  /* Desktop: rating, judul, sampul berjajar */
+  .rhead { grid-template-columns: auto 1fr 250px; grid-template-rows: auto; gap: 52px; padding-block: 28px 56px; }
+  .rhead.nos { grid-template-columns: 1fr 250px; }
+  .rhead .cov { grid-column: -2; grid-row: 1; }
+  .rhead .rt { grid-column: -3; }
+  .score { grid-row: 1; flex-direction: column; align-items: flex-start; gap: 16px; padding: 0; }
+  .score b { font-size: 148px; }
+}

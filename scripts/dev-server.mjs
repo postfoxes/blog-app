@@ -29,7 +29,7 @@ export function siteServer(files) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [port = '5180', data = 'contoh'] = process.argv.slice(2);
-  const server = siteServer(await render(data));
+  const server = siteServer(await render(data, `http://127.0.0.1:${port}${BASE}`));
   server.on('error', e => {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} sedang dipakai program lain.` : e.message);
     process.exitCode = 1;

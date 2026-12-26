@@ -3,13 +3,24 @@ import { esc } from '../shared/escape.js';
 
 export const PUBLIC_CSP = "default-src 'none'; img-src 'self' https://s4.anilist.co https://image.tmdb.org; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
 
+const meta = (name, value) => (value ? `<meta property="${name}" content="${esc(value)}">\n` : '');
+
 /**
- * @param {{ root: string, title: string, description?: string, body: string }} p
- *   root: jalan relatif ke akar situs ('' atau '../../'); body: HTML yang sudah aman.
+ * @param {object} p
+ * @param {{ title: string, theme: string }} p.site
+ * @param {string|null} p.base alamat lengkap situs, diakhiri "/", atau null bila belum diketahui
+ * @param {string} p.path jalan halaman dari akar situs: '' atau 'r/<slug>/'
+ * @param {string} p.title
+ * @param {string} p.description teks yang boleh terlihat tanpa membuka halaman; jangan pernah isi spoiler
+ * @param {string|null} [p.image] alamat lengkap gambar
+ * @param {'website'|'article'} [p.type]
+ * @param {string} p.body HTML yang sudah aman
  */
-export function page({ root, title, description = '', body }) {
+export function page({ site, base, path, title, description, image = null, type = 'website', body }) {
+  const root = '../'.repeat(path.split('/').length - 1);
+  const url = base && base + path;
   return `<!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-warna="${esc(site.theme)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,11 +29,15 @@ export function page({ root, title, description = '', body }) {
 <meta name="color-scheme" content="light dark">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="stylesheet" href="${root}style.css">
+${url ? `<link rel="canonical" href="${esc(url)}">\n` : ''}${meta('og:type', type)}${meta('og:site_name', site.title)}${meta('og:title', title)}${meta('og:description', description)}${meta('og:url', url)}${meta('og:image', image)}<link rel="stylesheet" href="${root}style.css">
 </head>
 <body>
 ${body}
+<footer class="w">Gambar dan data judul dari <a href="https://anilist.co/">AniList</a> dan <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 </body>
 </html>
 `;
 }
+
+/** Baris atas halaman dalam: nama blog yang membuka halaman depan. */
+export const bar = (site, root) => `<div class="w bar"><a href="${root || './'}">${esc(site.title)}</a></div>`;

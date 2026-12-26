@@ -6,21 +6,22 @@ import { loadData } from '../shared/data/load.js';
 import { esc } from '../shared/escape.js';
 import { diskSource } from './disk.mjs';
 import { page } from './page.mjs';
+import { reviewPage, reviewPath } from './review.mjs';
 
 const SRC = resolve(fileURLToPath(new URL('../', import.meta.url)));
 export const MARKER = '.blog-dist.json';
 
-function homePage(site) {
+// Sementara: daftar judul supaya halaman lain bisa dibuka. Bentuk aslinya dibuat di langkah 5.
+function homePage({ site, reviews }, base) {
+  const items = reviews.map(r => `<li><a href="${reviewPath(r)}">${esc(r.title)}</a></li>`).join('\n');
   return page({
-    root: '',
-    title: site.title,
-    description: site.intro,
-    body: `<header class="hello">
-<h1>${esc(site.title)}</h1>
+    site, base, path: '', title: site.title, description: site.intro,
+    body: `<header class="field hello"><div class="w">
+<h1 class="wide">${esc(site.title)}</h1>
 <p>${esc(site.intro)}</p>
-</header>
-<main>
-<p>Belum ada tulisan.</p>
+</div></header>
+<main class="w">
+${items ? `<ul class="plainlist">\n${items}\n</ul>` : '<p>Belum ada tulisan.</p>'}
 </main>`,
   });
 }
@@ -33,18 +34,26 @@ async function addFolder(files, from, prefix) {
   }
 }
 
-/** @param {Awaited<ReturnType<typeof loadData>>} data @returns {Promise<Map<string, string | Buffer>>} jalan berkas ke isinya */
-export async function renderSite({ site }) {
+/** @param {Awaited<ReturnType<typeof loadData>>} data @param {string|null} base alamat situs @returns {Promise<Map<string, string | Buffer>>} jalan berkas ke isinya */
+export async function renderSite(data, base = null) {
   const files = new Map();
   await addFolder(files, join(SRC, 'public'), '');
   await addFolder(files, join(SRC, 'kelola'), 'kelola/');
   await addFolder(files, join(SRC, 'shared'), 'shared/');
-  files.set('index.html', homePage(site));
+  files.set('index.html', homePage(data, base));
+  for (const r of data.reviews) files.set(`${reviewPath(r)}index.html`, reviewPage(r, { ...data, base }));
   return files;
 }
 
-export async function render(dataDir) {
-  return renderSite(await loadData(diskSource(dataDir)));
+/** Alamat situs harus lengkap dan diakhiri garis miring, atau tidak diberikan. */
+export function checkBase(base) {
+  if (base === undefined || base === null) return null;
+  if (!/^https?:\/\/[a-z0-9.:-]+\/(?:[A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error('Alamat situs harus lengkap dan diakhiri "/".');
+  return base;
+}
+
+export async function render(dataDir, base) {
+  return renderSite(await loadData(diskSource(dataDir)), checkBase(base));
 }
 
 async function previousFiles(out) {
