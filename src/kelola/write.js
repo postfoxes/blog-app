@@ -2,11 +2,13 @@
 import { isEmptyDraft, newDraft } from '../shared/data/draft.js';
 import { isHref, mediaOf, TITLES_MAX } from '../shared/data/post.js';
 import { blobOf, prepare } from './images.js';
-import { askPersist, deleteDraft, getDraft, getMedia, saveDraft } from './storage.js';
-import { alertSheet, button, confirmSheet, h, pickFile, sheet } from './dom.js';
+import { askPersist, deleteDraft, getDraft, getMedia, getTmdb, putSent, saveDraft } from './storage.js';
+import { alertSheet, busySheet, button, confirmSheet, h, pickFile, sheet } from './dom.js';
 import { createEditor } from './editor.js';
 import { saveExport } from './list.js';
-import { findReviews, publishedIndex, searchAnilist } from './titles.js';
+import { ConflictError, fetchPost, missing, publish, slugify } from './publish.js';
+import { connection, needConnection, tell } from './session.js';
+import { findReviews, publishedIndex, searchAnilist, searchTmdb, tmdbSeasons } from './titles.js';
 
 const SAVE_AFTER = 600;
 const STILL = 'image/jpeg,image/png,image/webp';
@@ -29,7 +31,7 @@ function pickTitle() {
     const results = h('div.results', { 'aria-live': 'polite' });
     let ask = null;
     const option = (t, note, href) => h('button.opt', {
-      type: 'button', onclick: () => close({ titleId: t.titleId, title: t.title, link: t.link, cover: t.cover, href }),
+      type: 'button', onclick: () => (t.showId ? seasons(t) : close({ titleId: t.titleId, title: t.title, link: t.link, cover: t.cover, href })),
     }, h('span.th', null, t.cover && h('img', { src: t.cover, alt: '' })), h('span', null, h('b', null, t.title), h('span.small', null, note)));
     const search = async () => {
       const q = input.value.trim();
@@ -40,16 +42,33 @@ function pickTitle() {
       const reviews = findReviews((await publishedIndex()).reviews, q);
       if (signal.aborted) return;
       const mine = reviews.map(r => option(r, 'Review di blog ini', `r/${r.slug}/`));
-      results.replaceChildren(...mine, h('p.small', null, 'Mencari di AniList…'));
-      try {
-        const known = new Set(reviews.map(r => r.titleId));
-        const found = (await searchAnilist(q, signal)).filter(t => !known.has(t.titleId));
-        results.replaceChildren(...mine, ...found.map(t => option(t, t.note || 'AniList', t.link)));
-        if (!mine.length && !found.length) results.replaceChildren(h('p.small', null, 'Tidak ditemukan. Coba judul lain.'));
-      } catch (e) {
-        if (e.name !== 'AbortError') results.replaceChildren(...mine, h('p.small', null, e.message));
-      }
+      results.replaceChildren(...mine, h('p.small', null, 'Mencari…'));
+      const known = new Set(reviews.map(r => r.titleId));
+      const token = getTmdb();
+      const sources = [['Anime', searchAnilist(q, signal)], ...(token ? [['Film dan series', searchTmdb(token, q, signal)]] : [])];
+      const answers = await Promise.allSettled(sources.map(s => s[1]));
+      if (signal.aborted) return;
+      const found = answers.flatMap((a, i) => {
+        if (a.status === 'rejected') return [h('p.small', null, a.reason.message)];
+        const rows = a.value.filter(t => !known.has(t.titleId)).map(t => option(t, t.note || sources[i][0], t.link));
+        return rows.length ? [h('h3', null, sources[i][0]), ...rows] : [];
+      });
+      results.replaceChildren(...mine, ...(mine.length || found.length ? found : [h('p.small', null, 'Tidak ditemukan. Coba judul lain.')]),
+        token ? '' : h('p.small', null, 'Untuk mencari film dan series, pasang token TMDB di Koneksi.'));
     };
+    /** Satu musim adalah satu judul, sama seperti di Cinescope. */
+    async function seasons(show) {
+      ask?.abort();
+      ask = new AbortController();
+      const { signal } = ask;
+      results.replaceChildren(h('p.small', null, 'Mengambil daftar musim…'));
+      try {
+        const all = await tmdbSeasons(getTmdb(), show, signal);
+        results.replaceChildren(h('h3', null, 'Pilih musim'), ...all.map(t => option(t, t.note || 'TMDB', t.link)), all.length ? '' : h('p.small', null, 'Series ini belum punya daftar musim di TMDB.'));
+      } catch (e) {
+        if (e.name !== 'AbortError') results.replaceChildren(h('p.small', null, e.message));
+      }
+    }
     const input = h('input', { type: 'search', 'aria-label': 'Judul', placeholder: 'Judul', autocomplete: 'off', maxlength: 100 });
     return [
       h('form.find', { onsubmit: e => { e.preventDefault(); search(); } }, input, h('button.btn.pri', { type: 'submit' }, 'Cari')),
@@ -98,11 +117,28 @@ function describe({ url, alt, caption, placed }) {
   });
 }
 
-export async function writeScreen(app, id) {
-  const draft = await getDraft(id) || { ...newDraft(id, new Date().toISOString()), rev: 0 };
+/** Tulisan terbit yang belum punya draf perubahan, diambil dari GitHub. */
+async function openPublished(app, id) {
+  const say = (...kids) => app.replaceChildren(h('main.w.acol', null, ...kids));
+  say(h('p', { role: 'status' }, 'Mengambil tulisan dari GitHub…'));
+  let why = 'Tulisan ini sudah tidak ada di blog.';
+  try {
+    const found = await fetchPost(await connection(), id);
+    if (found) return found;
+  } catch (e) { why = tell(e); }
+  say(h('h1.wide', null, 'Tulisan tidak bisa dibuka'), h('p', null, why), h('div.act', null, h('a.btn', { href: '#' }, 'Kembali'), h('a.btn', { href: '#koneksi' }, 'Koneksi')));
+  return null;
+}
+
+/** @param {boolean} published id ini milik tulisan yang sudah terbit */
+export async function writeScreen(app, id, published) {
+  const saved = await getDraft(id);
+  const fetched = !saved && published ? await openPublished(app, id) : null;
+  if (!saved && published && !fetched) return () => true;
+  const draft = saved || fetched?.draft || { ...newDraft(id, new Date().toISOString()), rev: 0 };
   draft.cover ??= null;
   // Editor memegang semua gambarnya selama terbuka, sehingga Urungkan dan simpan ulang selalu punya isinya.
-  const media = await getMedia(mediaOf(draft));
+  const media = fetched?.media || await getMedia(mediaOf(draft));
   const urls = new Map();
   const urlOf = name => {
     if (!urls.has(name) && media.has(name)) urls.set(name, URL.createObjectURL(blobOf(name, media.get(name))));
@@ -113,7 +149,7 @@ export async function writeScreen(app, id) {
   let saving = Promise.resolve(true);
   let asked = draft.rev > 0;
 
-  const status = h('span.small', { role: 'status' }, draft.rev ? 'Draf tersimpan' : 'Draf baru');
+  const status = h('span.small', { role: 'status' }, draft.rev ? 'Draf tersimpan' : fetched ? 'Belum diubah' : 'Draf baru');
   const say = (text, bad) => { status.textContent = text; status.classList.toggle('bad', !!bad); };
 
   const collect = () => { draft.title = title.box.value; draft.subtitle = subtitle.box.value; draft.body = editor.body(); };
@@ -130,6 +166,7 @@ export async function writeScreen(app, id) {
         const saved = await saveDraft({ ...draft, updatedAt: new Date().toISOString() }, media);
         Object.assign(draft, { id: saved.id, rev: saved.rev });
         if (saved.copied) {
+          draft.base = null;
           window.history.replaceState(null, '', `#tulis/${saved.id}`);
           alertSheet('Disimpan sebagai draf terpisah', 'Draf ini juga diubah atau dihapus di tab lain. Tulisan di layar ini disimpan sebagai draf baru, supaya tidak ada yang hilang.');
         }
@@ -253,17 +290,62 @@ export async function writeScreen(app, id) {
       h('label.chk', null, h('input', { type: 'checkbox', checked: draft.spoiler, onchange: e => { draft.spoiler = e.target.checked; changed(); } }), 'Berisi spoiler'),
       h('p.small', null, 'Isi tulisan spoiler tertutup sampai pembaca membukanya. Judul, subjudul, dan sampul tetap terlihat.'),
       button('Ekspor draf ini', () => close('export')),
-      button('Hapus draf', () => close('delete')),
+      button(draft.base ? 'Buang perubahan' : 'Hapus draf', () => close('delete')),
       button('Tutup', () => close(), 'pri'),
     ]);
     if (action === 'export') { await flush(); collect(); await saveExport([draft], media); }
-    if (action === 'delete' && await confirmSheet('Hapus draf ini?', 'Draf hilang dari perangkat ini dan tidak bisa dikembalikan.', 'Hapus')) {
+    if (action === 'delete' && await confirmSheet(...(draft.base
+      ? ['Buang perubahan ini?', 'Perubahan hilang dari perangkat ini. Versi yang sudah terbit tetap ada di blog.', 'Buang']
+      : ['Hapus draf ini?', 'Draf hilang dari perangkat ini dan tidak bisa dikembalikan.', 'Hapus']))) {
       clearTimeout(timer);
       dirty = false;
       await saving;
       dirty = false;
       if (draft.rev) await deleteDraft(draft.id);
       window.location.hash = '';
+    }
+  }
+
+  /** Lembar sebelum terbit. Selesai dengan true bila disetujui. */
+  function askPublish() {
+    const names = mediaOf(draft);
+    const gifs = names.filter(n => n.endsWith('.gif')).length;
+    const images = draft.body.filter(b => b.type === 'image').length + (draft.cover && media.has(draft.cover.src) ? 1 : 0);
+    const silent = draft.body.filter(b => 'alt' in b && !b.alt).length;
+    const parts = [images && `${images} gambar`, gifs && `${gifs} GIF`].filter(Boolean).join(' dan ');
+    return sheet(draft.base ? 'Terbitkan perubahan?' : 'Terbitkan tulisan ini?', close => [
+      h('p', null, 'Alamatnya ', h('b.url', null, `/blog/t/${draft.base?.slug || slugify(draft.title)}/`), draft.base ? ', sama seperti sebelumnya.' : ' dan tidak berubah setelah terbit.'),
+      parts && h('p', null, `${parts} ikut menjadi publik.${silent ? ` ${silent} di antaranya belum punya teks alternatif.` : ''}`),
+      h('label.chk', null, h('input', { type: 'checkbox', checked: draft.spoiler, onchange: e => { draft.spoiler = e.target.checked; changed(); } }), 'Berisi spoiler'),
+      h('p.warn', null, 'Setelah terbit, tulisan dan gambarnya masih bisa ditemukan di riwayat repo publik walaupun ditarik atau diubah.'),
+      h('div.two', null, button('Terbitkan', () => close(true), 'pri'), button('Batal', () => close())),
+    ]);
+  }
+
+  async function send() {
+    collect();
+    const lack = missing(draft);
+    if (lack) { await alertSheet('Belum bisa terbit', lack); return; }
+    if (!await flush() || !await needConnection() || !await askPublish()) return;
+    let accepted = null;
+    for (;;) {
+      // Selama mengirim, editor tertutup lembar ini, jadi tidak ada ketikan yang tertinggal.
+      const busy = busySheet('Menghubungi GitHub…');
+      try {
+        await flush();
+        const env = await connection((done, total) => busy.say(done === total ? 'Menyimpan ke blog…' : `Mengirim berkas ${done + 1} dari ${total}…`));
+        const sent = await publish(env, draft, media, accepted);
+        putSent({ id: draft.id, action: 'publish', title: draft.title.trim(), at: Date.now(), ...sent });
+        if (draft.rev) await deleteDraft(draft.id);
+        busy.close();
+        window.location.hash = '';
+        return;
+      } catch (e) {
+        busy.close();
+        if (!(e instanceof ConflictError)) { await alertSheet('Belum terbit', `${tell(e)} Draf tetap ada di perangkat ini.`); return; }
+        if (!await confirmSheet('Versi di blog sudah berubah', 'Tulisan ini pernah diterbitkan dari perangkat atau draf lain, dan isinya berbeda dari dasar draf ini. Kalau dilanjutkan, versi di blog diganti dengan draf ini.', 'Ganti versi di blog')) return;
+        accepted = e.sha;
+      }
     }
   }
 
@@ -274,7 +356,7 @@ export async function writeScreen(app, id) {
   window.addEventListener('beforeunload', onLeave);
 
   app.replaceChildren(h('div.ed', null,
-    h('div.etop', null, h('a.btn', { href: '#' }, 'Kembali'), status, button('Pilihan', options)),
+    h('div.etop', null, h('a.btn', { href: '#' }, 'Kembali'), status, h('button.btn.more', { type: 'button', 'aria-label': 'Pilihan draf', title: 'Pilihan draf', onclick: options }, '⋯'), button('Terbitkan', send, 'pri')),
     h('main.ebody', null, h('div.w', null, h('div.ecol', null, coverBox, title.box, subtitle.box, editor.dom, about))),
     h('div.tools', { role: 'toolbar', 'aria-label': 'Format' }, ...editor.toolbar,
       h('button.btn.pri', { type: 'button', onpointerdown: e => e.preventDefault(), onclick: insert }, '+ Sisipkan'))));
@@ -283,7 +365,7 @@ export async function writeScreen(app, id) {
   window.addEventListener('resize', refit);
   document.fonts?.ready.then(refit);
   document.title = 'Menulis · Kelola blog';
-  if (!draft.rev) title.box.focus();
+  if (!draft.rev && !fetched) title.box.focus();
 
   /** Dipanggil sebelum pindah layar. false berarti belum tersimpan, jadi layar ini harus tetap terbuka. */
   return async () => {

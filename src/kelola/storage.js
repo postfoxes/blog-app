@@ -72,7 +72,7 @@ export const getMedia = names => transact('readonly', (_, set, store) => {
 export const saveDraft = (draft, media) => transact('readwrite', (store, set, mediaStore) => {
   store.get(draft.id).onsuccess = e => {
     const copied = (e.target.result?.rev ?? 0) !== (draft.rev ?? 0);
-    const saved = { ...draft, id: copied ? crypto.randomUUID() : draft.id, rev: copied ? 1 : (draft.rev ?? 0) + 1 };
+    const saved = { ...draft, id: copied ? crypto.randomUUID() : draft.id, base: copied ? null : draft.base ?? null, rev: copied ? 1 : (draft.rev ?? 0) + 1 };
     store.put(saved);
     putMedia(mediaStore, [saved], media);
     set({ id: saved.id, rev: saved.rev, copied });
@@ -97,6 +97,24 @@ export const cleanMedia = () => transact('readwrite', (store, _, mediaStore) => 
     mediaStore.getAllKeys().onsuccess = k => { for (const name of k.target.result) if (!used.has(name)) mediaStore.delete(name); };
   };
 });
+
+// Pengaturan kecil di perangkat ini. Awalan `bk.` membedakannya dari app lain di alamat yang sama.
+function readSetting(key) {
+  try { return JSON.parse(localStorage.getItem(`bk.${key}`)); } catch { return null; }
+}
+const writeSetting = (key, value) => (value === null ? localStorage.removeItem(`bk.${key}`) : localStorage.setItem(`bk.${key}`, JSON.stringify(value)));
+
+/** @returns {{ token: string, login: string, email: string }|null} */
+export const getGitHub = () => readSetting('github');
+export const setGitHub = value => writeSetting('github', value);
+/** @returns {string|null} */
+export const getTmdb = () => readSetting('tmdb');
+export const setTmdb = value => writeSetting('tmdb', value);
+
+/** Tindakan yang sudah dikirim ke GitHub tetapi mungkin belum tampil di blog. @returns {object[]} */
+export const getSent = () => { const v = readSetting('terkirim'); return Array.isArray(v) ? v : []; };
+export const putSent = entry => writeSetting('terkirim', [...getSent().filter(x => x.id !== entry.id), entry]);
+export const dropSent = id => writeSetting('terkirim', getSent().filter(x => x.id !== id));
 
 /** Meminta browser tidak menghapus penyimpanan sendiri saat ruang menipis. */
 export const askPersist = async () => {

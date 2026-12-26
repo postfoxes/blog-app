@@ -52,7 +52,7 @@ function publishedIndex({ posts, reviews, lists }) {
   const pick = (all, keys) => all.map(x => Object.fromEntries(keys.map(k => [k, x[k]])));
   return `${JSON.stringify({
     format: 'blog-index', version: 1,
-    posts: pick(posts, ['id', 'slug', 'title']),
+    posts: pick(posts, ['id', 'slug', 'title', 'cover', 'publishedAt', 'updatedAt']),
     reviews: pick(reviews, ['id', 'slug', 'title', 'titleId', 'cover', 'link']),
     lists: pick(lists, ['id', 'slug', 'title']),
   })}\n`;

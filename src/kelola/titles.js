@@ -6,10 +6,11 @@ const QUERY = `query ($q: String) { Page(perPage: 12) { media(search: $q, type: 
 
 let published = null;
 /** Daftar isi yang sudah terbit, dibuat bersama situsnya. Bila gagal dimuat, daftarnya kosong dan dicoba lagi nanti. */
-export async function publishedIndex() {
-  if (published) return published;
+export async function publishedIndex(fresh = false) {
+  if (published && !fresh) return published;
   try {
-    const res = await fetch('isi.json', { cache: 'no-cache' });
+    // Alamat yang selalu baru, supaya salinan lama di server GitHub Pages tidak terpakai.
+    const res = await fetch(`isi.json?t=${Date.now()}`, { cache: 'no-store' });
     const data = res.ok && await res.json();
     if (data?.format === 'blog-index') published = data;
   } catch { /* sedang luring */ }
@@ -55,3 +56,56 @@ export async function searchAnilist(q, signal) {
   if (!res.ok) throw new Error(`AniList menjawab dengan galat ${res.status}. Coba lagi nanti.`);
   return readAnilist(await res.json());
 }
+
+const TMDB = 'https://api.themoviedb.org/3';
+/** "API Read Access Token" dari TMDB. Kunci pendek ditolak karena harus ditulis di alamat permintaan. */
+export const isTmdbToken = v => /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(v) && v.length < 1000;
+
+async function tmdb(token, path, signal) {
+  let res;
+  try {
+    res = await fetch(TMDB + path, { signal, credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;
+    throw new Error('TMDB tidak bisa dihubungi. Periksa koneksi internet.');
+  }
+  if (res.status === 401) throw new Error('Token TMDB ditolak. Periksa di Koneksi.');
+  if (!res.ok) throw new Error(`TMDB menjawab dengan galat ${res.status}. Coba lagi nanti.`);
+  return res.json();
+}
+
+const isId = v => Number.isInteger(v) && v > 0 && v < 1e9;
+const poster = path => {
+  const url = typeof path === 'string' ? `https://image.tmdb.org/t/p/w342${path}` : '';
+  return RE.cover.test(url) ? url : null;
+};
+const year = v => (/^\d{4}/.test(v ?? '') ? v.slice(0, 4) : '');
+
+/** Jawaban pencarian TMDB. Series punya `showId`; musimnya dipilih kemudian. */
+export function readTmdb(json) {
+  return (Array.isArray(json?.results) ? json.results : []).flatMap(r => {
+    const title = r?.title || r?.name;
+    if (!isId(r?.id) || typeof title !== 'string' || !['movie', 'tv'].includes(r.media_type)) return [];
+    const film = r.media_type === 'movie';
+    return [{
+      ...(film ? { titleId: `tmdb-movie:${r.id}` } : { showId: r.id }), title: title.slice(0, 500),
+      link: `https://www.themoviedb.org/${film ? 'movie' : 'tv'}/${r.id}`, cover: poster(r.poster_path),
+      note: [film ? 'Film' : 'Series', year(r.release_date || r.first_air_date)].filter(Boolean).join(' · '),
+    }];
+  }).slice(0, 12);
+}
+
+/** Musim sebuah series, masing-masing menjadi satu judul seperti di Cinescope. */
+export function readSeasons(show, json) {
+  const all = (Array.isArray(json?.seasons) ? json.seasons : []).filter(s => Number.isInteger(s?.season_number) && s.season_number >= 0 && s.season_number < 1000);
+  return all.map(s => ({
+    titleId: `tmdb-tv:${show.showId}:${s.season_number}`,
+    title: all.filter(x => x.season_number > 0).length > 1 || s.season_number === 0 ? `${show.title} (${s.season_number ? `Musim ${s.season_number}` : 'Spesial'})` : show.title,
+    link: `https://www.themoviedb.org/tv/${show.showId}/season/${s.season_number}`,
+    cover: poster(s.poster_path) || show.cover, note: year(s.air_date),
+  }));
+}
+
+export const searchTmdb = async (token, q, signal) => readTmdb(await tmdb(token, `/search/multi?include_adult=false&query=${encodeURIComponent(q)}`, signal));
+export const tmdbSeasons = async (token, show, signal) => readSeasons(show, await tmdb(token, `/tv/${show.showId}`, signal));
+export const checkTmdb = token => tmdb(token, '/authentication');

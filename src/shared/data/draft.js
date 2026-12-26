@@ -1,4 +1,5 @@
 // Draf tulisan dan berkas ekspornya. Draf boleh belum lengkap; tulisan yang terbit diperiksa lebih ketat oleh post.js.
+import { fromBase64, toBase64 } from '../base64.js';
 import { bool, id, isObject, list, parseFile, stamp, text, unique } from './check.js';
 import { mediaProblem } from './media.js';
 import { block, mediaOf, postCover, titles } from './post.js';
@@ -30,15 +31,6 @@ export function sameDraft(a, b) {
 }
 
 export const draftsMedia = drafts => [...new Set(drafts.flatMap(mediaOf))];
-
-function toBase64(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-function fromBase64(v) {
-  try { return Uint8Array.from(atob(v), c => c.charCodeAt(0)); } catch { return null; }
-}
 
 /** @param {object[]} drafts @param {Map<string, Uint8Array>} media gambar yang dipakai draf itu */
 export function exportDrafts(drafts, media, now) {

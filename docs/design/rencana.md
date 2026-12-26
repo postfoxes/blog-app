@@ -34,7 +34,7 @@ Alternatif satu repo tetap mungkin, dengan data di branch tersendiri dan `main` 
 1. App Kelola atau Cinescope membaca keadaan terakhir branch, mengubah hanya berkas miliknya, lalu menulis satu commit lewat Git Data API. Bila branch bergeser di tengah jalan, prosesnya diulang dari pembacaan.
 2. Commit memicu workflow di repo `blog`. Workflow mengambil kode dari `blog-app`, memvalidasi semua data, membuat halaman, lalu menerbitkannya ke GitHub Pages.
 3. Bila ada data yang tidak lolos validasi, workflow berhenti dan situs lama tetap tayang.
-4. Workflow menulis `build.json` berisi id commit. App Kelola membacanya untuk mengubah status dari "Sedang diproses" menjadi "Sudah tampil". Bila terlalu lama, app memeriksa data dengan validator yang sama dan menunjukkan berkas yang bermasalah.
+4. Workflow menulis `build.json` berisi id commit. App Kelola melihat `kelola/isi.json` dan hasil workflow untuk mengubah status dari "Sedang diproses" menjadi terbit, atau menunjukkan bahwa halamannya gagal dibuat dengan tautan ke penyebabnya (diubah di langkah 9).
 
 Pembaruan tidak langsung tampil: ada jeda selama workflow berjalan. Ini harga dari halaman jadi yang tetap punya pratinjau tautan (Open Graph) dan bisa dibaca tanpa JavaScript.
 
@@ -189,7 +189,7 @@ Diputuskan 2026-12-26: pemilik blog bisa memasang gambar sendiri. Ini mengganti 
 Dua hal yang ikut publik dan mudah terlewat:
 
 - Judul tulisan atau film ikut tertulis di pesan commit Cinescope 2.6.0. App blog memakai pesan umum tanpa judul.
-- Commit publik memuat alamat email akun GitHub, kecuali "Keep my email addresses private" diaktifkan di pengaturan email GitHub. Aktifkan sebelum terbitan pertama.
+- Commit dari app Kelola selalu memakai alamat noreply GitHub (langkah 9). Commit lain memuat alamat email akun GitHub, kecuali "Keep my email addresses private" diaktifkan di pengaturan email GitHub. Aktifkan sebelum terbitan pertama.
 
 ## Biaya
 

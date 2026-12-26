@@ -37,11 +37,27 @@ export function sheet(title, build) {
   });
 }
 
-export const confirmSheet = (title, text, yes) => sheet(title, close => [
-  h('p', null, text), h('div.two', null, button(yes, () => close(true), 'pri'), button('Batal', () => close())),
+export const confirmSheet = (title, text, yes, warn) => sheet(title, close => [
+  h('p', null, text), warn && h('p.warn', null, warn), h('div.two', null, button(yes, () => close(true), 'pri'), button('Batal', () => close())),
 ]);
 
 export const alertSheet = (title, text) => sheet(title, close => [h('p', null, text), button('Tutup', () => close(), 'pri')]);
+
+/** Lembar yang tidak bisa ditutup pengguna, selama pekerjaan yang tidak boleh diganggu. */
+export function busySheet(text) {
+  const line = h('p', { role: 'status' }, text);
+  const dialog = h('dialog.sheet', { 'aria-label': text, oncancel: e => e.preventDefault(), onkeydown: e => { if (e.key === 'Escape') e.preventDefault(); } }, line);
+  document.body.append(dialog);
+  dialog.showModal();
+  return { say: t => { line.textContent = t; }, close: () => dialog.remove() };
+}
+
+/** Bilah atas dengan menu Kelola. */
+export function bar(current) {
+  const item = (id, href, label) => h('a', { href, 'aria-current': id === current && 'page' }, label);
+  return h('div.abar', null, h('a.wide', { href: '#' }, 'Kelola'),
+    h('nav', { 'aria-label': 'Menu' }, item('isi', '#', 'Isi'), item('koneksi', '#koneksi', 'Koneksi'), h('a', { href: '../' }, 'Lihat blog')));
+}
 
 /** Membuka pemilih berkas. Selesai dengan null bila dibatalkan. */
 export const pickFile = accept => new Promise(done => {

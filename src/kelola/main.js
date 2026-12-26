@@ -1,4 +1,5 @@
 // Titik masuk app Kelola. Layar dipilih dari bagian alamat setelah "#".
+import { connectScreen } from './connect.js';
 import { h } from './dom.js';
 import { listScreen } from './list.js';
 import { writeScreen } from './write.js';
@@ -15,8 +16,8 @@ async function show() {
   leave = async () => true;
   shown = hash;
   try {
-    const id = hash.match(/^#tulis\/([0-9A-Za-z-]{1,64})$/)?.[1];
-    leave = id ? await writeScreen(app, id) : await listScreen(app);
+    const [, route, id] = hash.match(/^#(tulis|ubah)\/([0-9A-Za-z-]{1,64})$/) || [];
+    leave = id ? await writeScreen(app, id, route === 'ubah') : hash === '#koneksi' ? await connectScreen(app) : await listScreen(app);
   } catch (e) {
     app.replaceChildren(h('main.w.acol', null, h('h1.wide', null, 'Kelola tidak bisa dibuka'),
       h('p', null, `Penyimpanan browser tidak tersedia: ${e?.message || e}. Mode penyamaran di beberapa browser menutup penyimpanan ini.`)));

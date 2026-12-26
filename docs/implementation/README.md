@@ -17,8 +17,8 @@ Satu langkah dikerjakan, diuji, dan disetujui sebelum langkah berikutnya. Setiap
 | 5 | Halaman depan dan arsip | Perkenalan, sematan, kartu per jenis, pratinjau tautan | Skrip memeriksa teks spoiler tidak ada di halaman depan dan deskripsi tautan | Selesai 2026-12-26 ([log](logs/step-05-halaman-depan-log.md)) |
 | 6 | Tayang di GitHub Pages | Repo `blog`, workflow, `build.json` | Buka alamat publik; kirim data rusak dan pastikan situs lama tetap tayang | Selesai 2026-12-26 ([log](logs/step-06-tayang-log.md)) |
 | 7 | Editor dan draf di perangkat | Menulis, simpan otomatis, menautkan judul, ekspor dan impor | Tulis di HP, tutup browser, buka lagi; pindahkan lewat berkas | Selesai 2026-12-26 ([log](logs/step-07-editor-draf-log.md)) |
-| 8 | Gambar dan GIF | Sampul dan sisipan di tulisan, pengolahan di perangkat | Skrip memeriksa data lokasi hilang, GIF tetap bergerak, dan berkas palsu ditolak | [Menunggu konfirmasi](step-08-gambar.md) |
-| 9 | Terbit dari app | Token, terbit, perbarui, tarik, peringatan riwayat | Terbitkan satu tulisan uji sampai tampil, lalu tarik | Belum |
+| 8 | Gambar dan GIF | Sampul dan sisipan di tulisan, pengolahan di perangkat | Skrip memeriksa data lokasi hilang, GIF tetap bergerak, dan berkas palsu ditolak | Selesai 2026-12-26 ([log](logs/step-08-gambar-log.md)) |
+| 9 | Terbit dari app | Token, terbit, perbarui, tarik, peringatan riwayat | Terbitkan satu tulisan uji sampai tampil, lalu tarik | [Menunggu konfirmasi](step-09-terbit.md) |
 | 10 | Halaman Kelola dan tampilan | Kelompok isi, menarik review dan List, perkenalan, sematan, pilihan warna | Ubah warna dan sematan, terbitkan, lihat hasilnya | Belum |
 | 11 | Cadangan draf | Repo privat, pindah perangkat, dua versi | Ubah draf yang sama di dua browser; keduanya harus tetap ada | Belum |
 | 12 | Menyambungkan Cinescope | Uji bersama setelah Cinescope selesai diubah | Kirim review dan List dari Cinescope sambil menerbitkan tulisan; tidak ada yang tertimpa | Belum |
