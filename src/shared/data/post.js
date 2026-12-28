@@ -50,10 +50,15 @@ const SERVICES = [
 ];
 /** Nama layanan musik dari alamat playlist, atau null bila tidak dikenal. */
 export const serviceOf = href => { const { hostname } = new URL(href); return SERVICES.find(([re]) => re.test(hostname))?.[1] ?? null; };
-/** "Judul - Artis" menjadi dua bagian. Yang dipisah tanda terakhir, karena judul bisa memuat " - Remastered". */
+/**
+ * "Judul - Artis - 3:51" menjadi tiga bagian; artis dan durasi boleh tidak ada.
+ * Artis dipisah di tanda terakhir, karena judul bisa memuat " - Remastered".
+ */
 export function splitTrack(t) {
-  const m = /^(.*\S)\s+[-–—]\s+(\S.*)$/s.exec(t);
-  return m ? { name: m[1], artist: m[2] } : { name: t, artist: null };
+  const d = /^(.*\S)\s+\(?((?:\d{1,2}:)?\d{1,2}:[0-5]\d)\)?$/s.exec(t);
+  const rest = d ? d[1].replace(/\s+[-–—|]$/, '') : t;
+  const m = /^(.*\S)\s+[-–—]\s+(\S.*)$/s.exec(rest);
+  return { name: m ? m[1] : rest, artist: m ? m[2] : null, time: d ? d[2].replace(/^0(?=\d)/, '') : null };
 }
 export const isOutside = v => isHref(v) && v.startsWith('https://');
 

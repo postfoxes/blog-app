@@ -10,7 +10,7 @@ Status: MENUNGGU KONFIRMASI
 - Gambar diolah di perangkat seperti gambar lain, dengan sisi terpanjang 480 px, dan disimpan di repo blog. Tidak ada gambar yang dimuat dari layanan musik.
 - Daftar lebih dari 12 lagu tertutup sampai pembaca membukanya.
 - Kartunya selalu gelap, dengan sampul besar, warna latar dari gambar yang dikaburkan, dan tombol bulat hijau. Tombolnya membuka layanan musik, tidak memutar lagu di blog.
-- Baris "Judul - Artis" tampil dua baris. Bila ada beberapa tanda hubung, yang dipisah adalah yang terakhir.
+- Lagu ditulis "Judul - Artis - 3:51" dan tampil sebagai tabel: nomor, judul dengan artis di bawahnya, dan durasi. Artis dan durasi opsional. Kolom durasi hilang bila tidak ada satu pun yang diisi. Bila ada beberapa tanda hubung, artis adalah bagian terakhir sebelum durasi.
 - Tidak ada pemutar tertanam. CSP halaman publik tidak berubah.
 - Isi playlist tidak diambil otomatis. Perubahan di layanan musik tidak ikut berubah di blog.
 

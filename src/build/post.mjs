@@ -43,13 +43,14 @@ function figure(b, post) {
 
 /** Daftar lagu yang panjang tertutup dulu, supaya tulisan di bawahnya tetap mudah dicapai. */
 const TRACKS_OPEN = 12;
+const CLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="7"/><path d="M8 4v4l2.5 1.5"/></svg>';
 function playlist(b, post) {
   const service = serviceOf(b.link);
   const count = b.tracks.length;
-  const rows = `<ol>${b.tracks.map(t => {
-    const { name, artist } = splitTrack(t);
-    return `<li><b>${esc(name)}</b>${artist ? ` <span>${esc(artist)}</span>` : ''}</li>`;
-  }).join('')}</ol>`;
+  const tracks = b.tracks.map(splitTrack);
+  const timed = tracks.some(t => t.time);
+  const rows = `<div class="plt" aria-hidden="true"><span>#</span><span>Judul</span>${timed ? CLOCK : ''}</div>
+<ol>${tracks.map(t => `<li><b>${esc(t.name)}</b>${t.artist ? ` <span class="ar">${esc(t.artist)}</span>` : ''}${t.time ? ` <span class="du">${t.time}</span>` : ''}</li>`).join('')}</ol>`;
   const art = b.cover && esc(ROOT + mediaPath(post, b.cover));
   return `<section class="pl">
 <div class="plh">${art ? `<img class="plbg" src="${art}" alt="" loading="lazy"><img class="plart" src="${art}" alt="" width="184" height="184" loading="lazy">` : '<span class="plart" aria-hidden="true">♫</span>'}<div>
@@ -57,7 +58,7 @@ function playlist(b, post) {
 <h2>${esc(b.title)}</h2>
 ${b.note ? `<p>${esc(b.note).replace(/\n/g, '<br>')}</p>\n` : ''}</div></div>
 <a class="go" href="${esc(b.link)}">${service ? `Buka di ${service}` : 'Buka playlist'}</a>
-${count ? `<details${count <= TRACKS_OPEN ? ' open' : ''}><summary>Daftar lagu</summary>${rows}</details>\n` : ''}</section>`;
+${!count ? '' : count <= TRACKS_OPEN ? `${rows}\n` : `<details><summary>Lihat ${count} lagu</summary>${rows}</details>\n`}</section>`;
 }
 
 function block(b, post, paths) {

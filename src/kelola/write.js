@@ -139,7 +139,7 @@ function describePlaylist(old, urlOf, chooseImage) {
     const url = input(old?.link, 2000, { inputmode: 'url', placeholder: 'https://…' });
     const name = input(old?.title, 150);
     const note = input(old?.note, 300);
-    const songs = h('textarea', { rows: 6, placeholder: 'Judul lagu - Artis' });
+    const songs = h('textarea', { rows: 6, placeholder: 'Judul lagu - Artis - 3:51' });
     songs.value = old?.tracks.join('\n') ?? '';
     const wrong = h('p.wrong', { role: 'alert' });
     const picture = h('div.plcov');
@@ -168,7 +168,7 @@ function describePlaylist(old, urlOf, chooseImage) {
         h('label', null, 'Keterangan (opsional)', note),
         h('div', { role: 'group', 'aria-label': 'Gambar playlist' }, h('p', null, h('b', null, 'Gambar (opsional)')), picture),
         h('label', null, 'Daftar lagu (opsional)', songs),
-        h('p.small', null, 'Satu lagu per baris. Nomornya ditambahkan otomatis.'),
+        h('p.small', null, 'Satu lagu per baris: judul, artis, lalu durasi. Artis dan durasi boleh tidak ditulis. Nomornya ditambahkan otomatis.'),
         wrong,
         h('div.two', null, h('button.btn.pri', { type: 'submit' }, old ? 'Simpan' : 'Pasang'), button('Batal', () => close()))),
       old && h('div.two', null, button('Tulis di atasnya', () => close('above')), button('Hapus playlist', () => close('delete'))),
