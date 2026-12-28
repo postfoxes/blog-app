@@ -1,5 +1,5 @@
 // Halaman satu tulisan: judul, sampul bila ada, isi, lalu judul yang dibahas.
-import { serviceOf } from '../shared/data/post.js';
+import { serviceOf, splitTrack } from '../shared/data/post.js';
 import { esc } from '../shared/escape.js';
 import { bar, coverHtml, isSquare, page, sourceName } from './page.mjs';
 import { clip, dates } from './format.mjs';
@@ -46,9 +46,13 @@ const TRACKS_OPEN = 12;
 function playlist(b, post) {
   const service = serviceOf(b.link);
   const count = b.tracks.length;
-  const rows = `<ol>${b.tracks.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
+  const rows = `<ol>${b.tracks.map(t => {
+    const { name, artist } = splitTrack(t);
+    return `<li><b>${esc(name)}</b>${artist ? ` <span>${esc(artist)}</span>` : ''}</li>`;
+  }).join('')}</ol>`;
+  const art = b.cover && esc(ROOT + mediaPath(post, b.cover));
   return `<section class="pl">
-<div class="plh">${b.cover ? `<img src="${esc(ROOT + mediaPath(post, b.cover))}" alt="" width="120" height="120" loading="lazy">` : ''}<div>
+<div class="plh">${art ? `<img class="plbg" src="${art}" alt="" loading="lazy"><img class="plart" src="${art}" alt="" width="184" height="184" loading="lazy">` : '<span class="plart" aria-hidden="true">♫</span>'}<div>
 <p class="small">${['Playlist', service, count && `${count} lagu`].filter(Boolean).join(' · ')}</p>
 <h2>${esc(b.title)}</h2>
 ${b.note ? `<p>${esc(b.note).replace(/\n/g, '<br>')}</p>\n` : ''}</div></div>

@@ -50,6 +50,11 @@ const SERVICES = [
 ];
 /** Nama layanan musik dari alamat playlist, atau null bila tidak dikenal. */
 export const serviceOf = href => { const { hostname } = new URL(href); return SERVICES.find(([re]) => re.test(hostname))?.[1] ?? null; };
+/** "Judul - Artis" menjadi dua bagian. Yang dipisah tanda terakhir, karena judul bisa memuat " - Remastered". */
+export function splitTrack(t) {
+  const m = /^(.*\S)\s+[-–—]\s+(\S.*)$/s.exec(t);
+  return m ? { name: m[1], artist: m[2] } : { name: t, artist: null };
+}
 export const isOutside = v => isHref(v) && v.startsWith('https://');
 
 /** Kartu playlist. Hanya tautan dan teks; blog tidak memuat apa pun dari layanan musiknya. */

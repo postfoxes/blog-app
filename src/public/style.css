@@ -58,17 +58,28 @@ a { color: inherit; text-underline-offset: .15em; }
 .read figure img { display: block; max-width: 100%; height: auto; max-height: 85vh; margin-inline: auto; object-fit: contain; border-radius: 8px; }
 .read figure img.fill { width: 100%; max-height: none; }
 .read figcaption { margin-top: 10px; font: 400 14px/1.45 var(--sans); color: var(--mute); }
-.pl { margin-block: 1.8em; padding: 18px; border: 1px solid var(--line); border-radius: 12px; font: 400 16px/1.5 var(--sans); }
-.plh { display: flex; gap: 16px; align-items: center; }
-.plh img { flex: none; width: 96px; height: 96px; object-fit: cover; border-radius: 6px; }
+/* Kartu playlist: selalu gelap, dengan warna latar dari gambarnya yang dikaburkan. */
+.pl { color-scheme: dark; margin-block: 1.8em; border-radius: 12px; overflow: hidden; background: #121212; color: #fff; font: 400 16px/1.5 var(--sans); }
+.plh { position: relative; isolation: isolate; display: grid; gap: 20px; padding: 24px 20px 20px; overflow: hidden; background: linear-gradient(#4a4a4a, #121212); }
+.plh .plbg { position: absolute; inset: -40px; z-index: -2; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(36px) saturate(1.5) brightness(.5); }
+.plh:has(.plbg)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(18 18 18 / .2), #121212); }
+.plart { display: grid; place-items: center; justify-self: center; width: 184px; height: 184px; object-fit: cover; border-radius: 6px; background: #333; color: #b3b3b3; font-size: 72px; line-height: 1; box-shadow: 0 8px 28px rgb(0 0 0 / .5); }
 .pl p { margin: 0; }
-.pl h2 { margin: 2px 0 4px; font-size: 20px; line-height: 1.25; }
-.pl .go { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding: 8px 18px; border-radius: 8px; background: var(--field); color: var(--on); font-weight: 600; text-decoration: none; }
-.pl details { margin-top: 10px; }
-.pl summary { padding-block: 10px; font-weight: 600; cursor: pointer; }
-.pl ol { margin: 0; padding-left: 2.4em; }
-.pl li { margin: 0; padding-block: 5px; }
-.pl li::marker { color: var(--mute); font-variant-numeric: tabular-nums; }
+.pl .small { color: #e4e4e4; }
+.pl h2 { margin: 4px 0 6px; font-stretch: 125%; font-weight: 800; font-size: 26px; line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
+.pl .go { position: relative; display: flex; width: fit-content; align-items: center; gap: 14px; min-height: 56px; margin: 0 20px 14px; border-radius: 28px; font-weight: 700; text-decoration: none; }
+.pl .go::before { content: ""; flex: none; width: 56px; height: 56px; border-radius: 50%; background: #1ed760; }
+.pl .go::after { content: ""; position: absolute; left: 21px; top: 18px; width: 18px; height: 20px; background: #000; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.pl summary { padding: 10px 20px; color: #b3b3b3; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pl ol { list-style: none; margin: 0; padding: 0 8px 12px; counter-reset: lagu; }
+.pl li { counter-increment: lagu; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; align-items: center; margin: 0; padding: 8px 12px; border-radius: 6px; line-height: 1.35; }
+.pl li::before { content: counter(lagu); grid-row: 1 / span 2; color: #b3b3b3; text-align: right; font-variant-numeric: tabular-nums; }
+.pl li b { grid-column: 2; font-weight: 500; }
+.pl li span { grid-column: 2; color: #b3b3b3; font-size: 14px; }
+@media (hover: hover) {
+  .pl li:hover { background: rgb(255 255 255 / .1); }
+  .pl .go:hover::before { background-color: #3be477; }
+}
 .sp summary { list-style: none; cursor: pointer; margin-bottom: 20px; padding: 18px 20px; border-radius: 8px; background: var(--field); color: var(--on); font: 600 16px/1.4 var(--sans); }
 .sp summary::-webkit-details-marker { display: none; }
 .sp summary u { display: block; margin-top: 4px; font-weight: 500; }
@@ -167,9 +178,11 @@ footer { margin-top: 40px; padding-block: 26px 34px; font-size: 13px; color: var
   .rhead .meta { margin-top: 18px; font-size: 15px; }
   .facts { padding-block: 20px; }
   .read { font-size: 20px; }
-  .pl { padding: 24px; }
-  .plh img { width: 120px; height: 120px; }
-  .pl h2 { font-size: 23px; }
+  .plh { grid-template-columns: auto 1fr; gap: 24px; align-items: end; padding: 32px 24px 24px; }
+  .pl h2 { font-size: 36px; }
+  .pl .go { margin-inline: 24px; }
+  .pl summary { padding-inline: 24px; }
+  .pl ol { padding-inline: 12px; }
   .thead { padding-block: 72px 40px; }
   .thead h1 { font-size: 54px; }
   .thead .sub { font-size: 24px; }

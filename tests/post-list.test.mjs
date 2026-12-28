@@ -4,6 +4,7 @@ import { render, renderSite } from '../src/build/build.mjs';
 import { diskSource } from '../src/build/disk.mjs';
 import { dates, localDay } from '../src/build/format.mjs';
 import { minutes } from '../src/build/post.mjs';
+import { splitTrack } from '../src/shared/data/post.js';
 import { loadData } from '../src/shared/data/load.js';
 import { checkFile } from '../scripts/check-security.mjs';
 
@@ -74,10 +75,13 @@ test('isi tulisan di-escape, termasuk format dan tautan', async () => {
 test('kartu playlist: isi di-escape, daftar panjang tertutup, sampul ikut terbit', async () => {
   const h = html(`t/${SLOW}`);
   assert.ok(h.includes('Playlist · Spotify · 3 lagu') && h.includes('>Buka di Spotify</a>') && h.includes('<details open><summary>Daftar lagu'));
-  assert.ok(h.includes(`<img src="../../media/${slow.id}/${slow.body.find(b => b.type === 'playlist').cover}"`));
+  assert.ok(h.includes(`<img class="plart" src="../../media/${slow.id}/${slow.body.find(b => b.type === 'playlist').cover}"`));
+  assert.ok(h.includes('<li><b>Contoh lagu satu</b> <span>Artis A</span></li>'));
+  assert.deepEqual(['Lagu - Remastered 2011 - Artis', 'Lagu – Artis', 'Semi-akustik', '- a'].map(t => Object.values(splitTrack(t))),
+    [['Lagu - Remastered 2011', 'Artis'], ['Lagu', 'Artis'], ['Semi-akustik', null], ['- a', null]]);
   const made = await postHtml({ body: [{ type: 'playlist', title: '<b>', link: 'https://a.example/?a=1&b=2', note: null, cover: null, tracks: Array(13).fill('<i>') }] });
   assert.ok(made.includes('<h2>&lt;b&gt;</h2>') && made.includes('href="https://a.example/?a=1&amp;b=2">Buka playlist</a>'));
-  assert.ok(made.includes('<details><summary>') && made.includes('<li>&lt;i&gt;</li>') && !made.includes('<i>'));
+  assert.ok(made.includes('<details><summary>') && made.includes('<li><b>&lt;i&gt;</b></li>') && made.includes('♫') && !made.includes('<i>'));
 });
 
 test('tautan ke review yang ditarik menjadi teks biasa', async () => {

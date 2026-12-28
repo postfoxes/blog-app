@@ -158,7 +158,8 @@ export function createEditor({ body, onChange, urlOf, onPicture, onPlaylist }) {
     const edit = editButton(node, getPos, onPlaylist);
     return {
       dom: h('section.pl', null, h('div.plh', null,
-        a.cover && h('img', { src: urlOf(a.cover), alt: '', draggable: 'false' }),
+        a.cover && h('img.plbg', { src: urlOf(a.cover), alt: '', draggable: 'false' }),
+        a.cover ? h('img.plart', { src: urlOf(a.cover), alt: '', draggable: 'false' }) : h('span.plart', { 'aria-hidden': 'true' }, '♫'),
         h('div', null,
           h('p.small', null, ['Playlist', serviceOf(a.link), a.tracks.length && `${a.tracks.length} lagu`].filter(Boolean).join(' · ')),
           h('h2', null, a.title), a.note && h('p', null, a.note))), edit),

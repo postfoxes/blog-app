@@ -9,6 +9,8 @@ Status: MENUNGGU KONFIRMASI
 - Nama layanan di tombol dibaca dari alamatnya (`serviceOf` di `src/shared/data/post.js`). Alamat lain memakai "Buka playlist".
 - Gambar diolah di perangkat seperti gambar lain, dengan sisi terpanjang 480 px, dan disimpan di repo blog. Tidak ada gambar yang dimuat dari layanan musik.
 - Daftar lebih dari 12 lagu tertutup sampai pembaca membukanya.
+- Kartunya selalu gelap, dengan sampul besar, warna latar dari gambar yang dikaburkan, dan tombol bulat hijau. Tombolnya membuka layanan musik, tidak memutar lagu di blog.
+- Baris "Judul - Artis" tampil dua baris. Bila ada beberapa tanda hubung, yang dipisah adalah yang terakhir.
 - Tidak ada pemutar tertanam. CSP halaman publik tidak berubah.
 - Isi playlist tidak diambil otomatis. Perubahan di layanan musik tidak ikut berubah di blog.
 
