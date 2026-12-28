@@ -24,8 +24,8 @@ async function decode(bytes, type) {
   }
 }
 
-function draw(img, white) {
-  const scale = Math.min(1, SIDE_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+function draw(img, side, white) {
+  const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
   canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -44,11 +44,11 @@ const encode = (canvas, mime, quality) => new Promise((done, fail) => {
 });
 
 /** Digambar ulang, sehingga data lokasi, kamera, dan data lain di berkas asli tidak ikut. */
-async function still(img, source) {
-  const canvas = draw(img);
+async function still(img, source, side) {
+  const canvas = draw(img, side);
   let bytes = await encode(canvas, MIME.webp, .82);
   // Safari tidak bisa menulis WebP dan mengembalikan PNG, yang besar untuk foto.
-  if (mediaType(bytes) !== 'webp' && (source === 'jpg' || bytes.length > IMAGE_MAX / 3)) bytes = await encode(draw(img, true), MIME.jpg, .85);
+  if (mediaType(bytes) !== 'webp' && (source === 'jpg' || bytes.length > IMAGE_MAX / 3)) bytes = await encode(draw(img, side, true), MIME.jpg, .85);
   const type = mediaType(bytes);
   if (!type || bytes.length > IMAGE_MAX) throw new Error('Gambar tidak bisa disimpan. Coba gambar yang lebih kecil.');
   return { name: await mediaName(bytes, type), bytes, width: canvas.width, height: canvas.height };
@@ -56,11 +56,11 @@ async function still(img, source) {
 
 /**
  * Jenis berkas dibaca dari isinya, bukan dari namanya.
- * @param {Blob} file
+ * @param {Blob} file @param {number} [side] sisi terpanjang hasilnya
  * @returns {Promise<{ picture: { type: 'image'|'gif', src: string, still?: string, width: number, height: number }, files: [string, Uint8Array][] }>}
  * @throws {Error} dengan pesan untuk pengguna
  */
-export async function prepare(file) {
+export async function prepare(file, side = SIDE_MAX) {
   if (file.size > FILE_MAX) throw new Error('Berkas lebih besar dari 40 MB.');
   let bytes = new Uint8Array(await file.arrayBuffer());
   const type = mediaType(bytes);
@@ -70,7 +70,7 @@ export async function prepare(file) {
     if (bytes.length > GIF_MAX) throw new Error('GIF lebih besar dari 8 MB. Perkecil dulu, atau potong durasinya.');
   }
   const img = await decode(bytes, type);
-  const frame = await still(img, type);
+  const frame = await still(img, type, side);
   if (type !== 'gif') return { picture: { type: 'image', src: frame.name, width: frame.width, height: frame.height }, files: [[frame.name, frame.bytes]] };
   if (Math.max(img.naturalWidth, img.naturalHeight) > 8000) throw new Error('Ukuran GIF terlalu besar.');
   const name = await mediaName(bytes, 'gif');

@@ -1,6 +1,6 @@
 // Layar menulis: judul, subjudul, isi, dan judul yang dibahas. Tersimpan otomatis di perangkat.
 import { isEmptyDraft, newDraft } from '../shared/data/draft.js';
-import { isHref, mediaOf, TITLES_MAX } from '../shared/data/post.js';
+import { isHref, isOutside, mediaOf, TITLES_MAX, TRACKS_MAX } from '../shared/data/post.js';
 import { blobOf, prepare } from './images.js';
 import { askPersist, deleteDraft, getDraft, getMedia, getTmdb, putSent, saveDraft } from './storage.js';
 import { alertSheet, busySheet, button, confirmSheet, h, pickFile, sheet } from './dom.js';
@@ -80,6 +80,9 @@ function pickTitle() {
   });
 }
 
+/** Alamat yang diketik tanpa https:// dilengkapi. */
+const address = v => { const s = v.trim(); return /^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(s) ? `https://${s}` : s; };
+
 /** Memasang tautan biasa. Selesai dengan { href, text }, { href: null } untuk melepas, atau null. */
 function pickLink({ text, href }) {
   return sheet('Tautan', close => {
@@ -89,8 +92,7 @@ function pickLink({ text, href }) {
     return [
       h('form', { onsubmit(e) {
         e.preventDefault();
-        let v = url.value.trim();
-        if (/^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(v)) v = `https://${v}`;
+        const v = address(url.value);
         if (!isHref(v)) { wrong.textContent = 'Alamat harus diawali https://.'; return; }
         close({ href: v, text: words.value.trim() });
       } }, url, !text && words, wrong, h('div.two', null, h('button.btn.pri', { type: 'submit' }, 'Pasang'), button('Batal', () => close()))),
@@ -117,6 +119,61 @@ function describe({ url, alt, caption, placed }) {
       placed && h('div.two', null, button('Tulis di atasnya', () => close('above')), button('Hapus gambar', () => close('delete'))),
     ];
   });
+}
+
+/** Satu lagu per baris. Nomor di depan dibuang hanya bila semua baris bernomor. */
+function readTracks(value) {
+  const lines = value.split('\n').map(s => s.trim()).filter(Boolean);
+  const number = /^\d{1,3}[.)]\s+/;
+  return lines.every(s => number.test(s)) ? lines.map(s => s.replace(number, '')) : lines;
+}
+
+/**
+ * Isian kartu playlist. Selesai dengan isinya, "delete", "above", atau null.
+ * @param {object|null} old @param {(name: string) => string} urlOf @param {() => Promise<string|null>} chooseImage
+ */
+function describePlaylist(old, urlOf, chooseImage) {
+  return sheet(old ? 'Ubah playlist' : 'Pasang playlist', close => {
+    let cover = old?.cover ?? null;
+    const input = (value, max, more) => h('input', { type: 'text', autocomplete: 'off', maxlength: max, value, ...more });
+    const url = input(old?.link, 2000, { inputmode: 'url', placeholder: 'https://…' });
+    const name = input(old?.title, 150);
+    const note = input(old?.note, 300);
+    const songs = h('textarea', { rows: 6, placeholder: 'Judul lagu - Artis' });
+    songs.value = old?.tracks.join('\n') ?? '';
+    const wrong = h('p.wrong', { role: 'alert' });
+    const picture = h('div.plcov');
+    const drawPicture = () => picture.replaceChildren(...[
+      cover && h('img', { src: urlOf(cover), alt: '' }),
+      button(cover ? 'Ganti gambar' : 'Pilih gambar', async () => { const c = await chooseImage(); if (c) { cover = c; drawPicture(); } }),
+      cover && button('Hapus gambar', () => { cover = null; drawPicture(); }),
+    ].filter(Boolean));
+    drawPicture();
+    const save = e => {
+      e.preventDefault();
+      const link = address(url.value);
+      const title = name.value.trim();
+      const tracks = readTracks(songs.value);
+      const why = !isOutside(link) ? 'Tautan harus diawali https://.'
+        : !title ? 'Isi nama playlist.'
+          : tracks.length > TRACKS_MAX ? `Paling banyak ${TRACKS_MAX} lagu. Sekarang ada ${tracks.length}.`
+            : tracks.some(t => t.length > 300) ? 'Ada baris lagu yang lebih dari 300 karakter. Tulis satu lagu per baris.' : '';
+      wrong.textContent = why;
+      if (!why) close({ title, link, note: note.value.trim() || null, cover, tracks });
+    };
+    return [
+      h('form', { onsubmit: save },
+        h('label', null, 'Tautan playlist', url),
+        h('label', null, 'Nama playlist', name),
+        h('label', null, 'Keterangan (opsional)', note),
+        h('div', { role: 'group', 'aria-label': 'Gambar playlist' }, h('p', null, h('b', null, 'Gambar (opsional)')), picture),
+        h('label', null, 'Daftar lagu (opsional)', songs),
+        h('p.small', null, 'Satu lagu per baris. Nomornya ditambahkan otomatis.'),
+        wrong,
+        h('div.two', null, h('button.btn.pri', { type: 'submit' }, old ? 'Simpan' : 'Pasang'), button('Batal', () => close()))),
+      old && h('div.two', null, button('Tulis di atasnya', () => close('above')), button('Hapus playlist', () => close('delete'))),
+    ];
+  }, true);
 }
 
 /** Tulisan terbit yang belum punya draf perubahan, diambil dari GitHub. */
@@ -187,7 +244,7 @@ export async function writeScreen(app, id, published) {
   }
   const changed = () => { dirty = true; say('Menyimpan…'); clearTimeout(timer); timer = setTimeout(flush, SAVE_AFTER); };
 
-  const editor = createEditor({ body: draft.body, onChange: () => changed(), urlOf, onPicture: editPicture });
+  const editor = createEditor({ body: draft.body, onChange: () => changed(), urlOf, onPicture: editPicture, onPlaylist: editPlaylist });
   const subtitle = field('sub', 'Subjudul (opsional)', draft.subtitle, 300, changed, () => editor.focus());
   const title = field('title', 'Judul', draft.title, 150, changed, () => subtitle.box.focus());
 
@@ -201,13 +258,13 @@ export async function writeScreen(app, id, published) {
   drawTitles();
 
   /** Memilih dan mengolah satu berkas. null bila dibatalkan atau ditolak. */
-  async function choose(accept) {
+  async function choose(accept, side) {
     const file = await pickFile(accept);
     if (!file) return null;
     const before = status.textContent;
     say('Mengolah gambar…');
     try {
-      const { picture, files } = await prepare(file);
+      const { picture, files } = await prepare(file, side);
       for (const [name, bytes] of files) media.set(name, bytes);
       return picture;
     } catch (e) {
@@ -224,6 +281,25 @@ export async function writeScreen(app, id, published) {
   }
   async function editPicture(attrs, edit) {
     const done = await describe({ url: urlOf(attrs.src), alt: attrs.alt, caption: attrs.caption, placed: true });
+    if (done === 'delete') edit.remove();
+    else if (done === 'above') edit.above();
+    else if (done) edit.change(done);
+  }
+
+  /** Gambar diam untuk sampul. null bila dibatalkan atau ditolak. */
+  async function chooseStill(side) {
+    const picture = await choose(STILL, side);
+    if (picture?.type !== 'gif') return picture;
+    await alertSheet('Gambar tidak dipasang', 'GIF hanya bisa dipasang di tengah tulisan. Pilih JPEG, PNG, atau WebP untuk sampul.');
+    return null;
+  }
+  const chooseSquare = async () => (await chooseStill(480))?.src ?? null;
+  async function insertPlaylist() {
+    const made = await describePlaylist(null, urlOf, chooseSquare);
+    if (made) editor.playlist(made);
+  }
+  async function editPlaylist(attrs, edit) {
+    const done = await describePlaylist(attrs, urlOf, chooseSquare);
     if (done === 'delete') edit.remove();
     else if (done === 'above') edit.above();
     else if (done) edit.change(done);
@@ -248,9 +324,8 @@ export async function writeScreen(app, id, published) {
       button('Batal', () => close()),
     ]);
     if (how === 'own') {
-      const picture = await choose(STILL);
+      const picture = await chooseStill();
       if (!picture) return;
-      if (picture.type === 'gif') { await alertSheet('Gambar tidak dipasang', 'GIF hanya bisa dipasang di tengah tulisan. Pilih JPEG, PNG, atau WebP untuk sampul.'); return; }
       const words = await describe({ url: urlOf(picture.src), alt: '' });
       if (words) setCover({ src: picture.src, alt: words.alt });
       return;
@@ -283,6 +358,7 @@ export async function writeScreen(app, id, published) {
       option('Gambar', 'Dari galeri atau berkas. Diperkecil otomatis, data lokasi dihapus.', () => insertPicture(STILL), close),
       option('GIF', 'Berkas GIF, maksimal 8 MB. Tetap bergerak di blog.', () => insertPicture('image/gif'), close),
       option('Film atau anime', 'Cari review di blog ini atau judul di AniList. Judulnya juga masuk daftar “Dibahas di tulisan ini”.', insertTitle, close),
+      option('Playlist', 'Kartu dengan tautan ke Spotify, YouTube Music, Apple Music, atau layanan lain. Daftar lagunya bisa ikut ditulis.', insertPlaylist, close),
       option('Tautan', 'Ke alamat mana pun yang diawali https://.', insertLink, close),
       button('Batal', () => close()),
     ]);
@@ -314,7 +390,7 @@ export async function writeScreen(app, id, published) {
   function askPublish() {
     const names = mediaOf(draft);
     const gifs = names.filter(n => n.endsWith('.gif')).length;
-    const images = draft.body.filter(b => b.type === 'image').length + (draft.cover && media.has(draft.cover.src) ? 1 : 0);
+    const images = draft.body.filter(b => b.type === 'image' || (b.type === 'playlist' && b.cover)).length + (draft.cover && media.has(draft.cover.src) ? 1 : 0);
     const silent = draft.body.filter(b => 'alt' in b && !b.alt).length;
     const parts = [images && `${images} gambar`, gifs && `${gifs} GIF`].filter(Boolean).join(' dan ');
     return sheet(draft.base ? 'Terbitkan perubahan?' : 'Terbitkan tulisan ini?', close => [

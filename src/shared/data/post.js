@@ -43,6 +43,30 @@ function picture(ctx, at, r) {
   };
 }
 
+export const TRACKS_MAX = 300;
+const SERVICES = [
+  [/^open\.spotify\.com$|^spotify\.link$/, 'Spotify'], [/^music\.youtube\.com$/, 'YouTube Music'], [/^((www|m)\.)?youtube\.com$|^youtu\.be$/, 'YouTube'],
+  [/^music\.apple\.com$/, 'Apple Music'], [/^(www\.|on\.|m\.)?soundcloud\.com$/, 'SoundCloud'], [/^(www\.|link\.)?deezer\.com$/, 'Deezer'], [/^(www\.|listen\.)?tidal\.com$/, 'TIDAL'],
+];
+/** Nama layanan musik dari alamat playlist, atau null bila tidak dikenal. */
+export const serviceOf = href => { const { hostname } = new URL(href); return SERVICES.find(([re]) => re.test(hostname))?.[1] ?? null; };
+export const isOutside = v => isHref(v) && v.startsWith('https://');
+
+/** Kartu playlist. Hanya tautan dan teks; blog tidak memuat apa pun dari layanan musiknya. */
+function playlist(ctx, at, r) {
+  let tracks = [];
+  if (!Array.isArray(r.tracks) || r.tracks.length > TRACKS_MAX) ctx.fail(`${at}.tracks`, `harus berisi 0 sampai ${TRACKS_MAX}`);
+  else tracks = r.tracks.map((t, i) => text(ctx, `${at}.tracks[${i}]`, t, { max: 300 }));
+  return {
+    type: r.type,
+    title: text(ctx, `${at}.title`, r.title, { max: 150 }),
+    link: isOutside(r.link) ? r.link : ctx.fail(`${at}.link`, 'harus tautan https'),
+    note: text(ctx, `${at}.note`, r.note, { max: 300, nullable: true }),
+    cover: r.cover === null || (typeof r.cover === 'string' && IMAGE.test(r.cover)) ? r.cover : ctx.fail(`${at}.cover`, 'nama berkas gambar tidak sah'),
+    tracks,
+  };
+}
+
 /** @param {boolean} [draft] draf boleh berisi paragraf kosong */
 export function block(ctx, r, at, draft = false) {
   switch (r.type) {
@@ -51,6 +75,7 @@ export function block(ctx, r, at, draft = false) {
       if (!Array.isArray(r.items) || !r.items.length || r.items.length > 500) return ctx.fail(`${at}.items`, 'harus berisi 1 sampai 500');
       return { type: r.type, items: r.items.map((x, i) => runs(ctx, `${at}.items[${i}]`, x, draft)) };
     case 'image': case 'gif': return picture(ctx, at, r);
+    case 'playlist': return playlist(ctx, at, r);
     default: return ctx.fail(`${at}.type`, 'jenis blok tidak dikenal');
   }
 }
@@ -99,7 +124,7 @@ export function parsePost(file, json) {
 
 /** Nama berkas gambar yang dipakai satu tulisan (tanpa sampul dari AniList/TMDB). */
 export function mediaOf(post) {
-  const names = post.body.flatMap(b => (b.type === 'image' ? [b.src] : b.type === 'gif' ? [b.src, b.still] : []));
+  const names = post.body.flatMap(b => (b.type === 'image' ? [b.src] : b.type === 'gif' ? [b.src, b.still] : b.type === 'playlist' && b.cover ? [b.cover] : []));
   if (post.cover && IMAGE.test(post.cover.src)) names.push(post.cover.src);
   return [...new Set(names)];
 }

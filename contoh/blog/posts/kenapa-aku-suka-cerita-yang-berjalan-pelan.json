@@ -134,6 +134,18 @@
    ]
   },
   {
+   "type": "playlist",
+   "title": "Lagu untuk malam yang pelan",
+   "link": "https://open.spotify.com/playlist/0000000000000000000000",
+   "note": "Didengar sambil menulis ini.",
+   "cover": "1a0def88e7207861ac8c1b6088d5ff5a.webp",
+   "tracks": [
+    "Contoh lagu satu - Artis A",
+    "Contoh lagu dua - Artis B",
+    "Contoh lagu tiga - Artis C"
+   ]
+  },
+  {
    "type": "p",
    "text": [
     {

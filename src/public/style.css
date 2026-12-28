@@ -58,6 +58,17 @@ a { color: inherit; text-underline-offset: .15em; }
 .read figure img { display: block; max-width: 100%; height: auto; max-height: 85vh; margin-inline: auto; object-fit: contain; border-radius: 8px; }
 .read figure img.fill { width: 100%; max-height: none; }
 .read figcaption { margin-top: 10px; font: 400 14px/1.45 var(--sans); color: var(--mute); }
+.pl { margin-block: 1.8em; padding: 18px; border: 1px solid var(--line); border-radius: 12px; font: 400 16px/1.5 var(--sans); }
+.plh { display: flex; gap: 16px; align-items: center; }
+.plh img { flex: none; width: 96px; height: 96px; object-fit: cover; border-radius: 6px; }
+.pl p { margin: 0; }
+.pl h2 { margin: 2px 0 4px; font-size: 20px; line-height: 1.25; }
+.pl .go { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding: 8px 18px; border-radius: 8px; background: var(--field); color: var(--on); font-weight: 600; text-decoration: none; }
+.pl details { margin-top: 10px; }
+.pl summary { padding-block: 10px; font-weight: 600; cursor: pointer; }
+.pl ol { margin: 0; padding-left: 2.4em; }
+.pl li { margin: 0; padding-block: 5px; }
+.pl li::marker { color: var(--mute); font-variant-numeric: tabular-nums; }
 .sp summary { list-style: none; cursor: pointer; margin-bottom: 20px; padding: 18px 20px; border-radius: 8px; background: var(--field); color: var(--on); font: 600 16px/1.4 var(--sans); }
 .sp summary::-webkit-details-marker { display: none; }
 .sp summary u { display: block; margin-top: 4px; font-weight: 500; }
@@ -156,6 +167,9 @@ footer { margin-top: 40px; padding-block: 26px 34px; font-size: 13px; color: var
   .rhead .meta { margin-top: 18px; font-size: 15px; }
   .facts { padding-block: 20px; }
   .read { font-size: 20px; }
+  .pl { padding: 24px; }
+  .plh img { width: 120px; height: 120px; }
+  .pl h2 { font-size: 23px; }
   .thead { padding-block: 72px 40px; }
   .thead h1 { font-size: 54px; }
   .thead .sub { font-size: 24px; }

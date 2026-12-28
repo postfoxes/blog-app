@@ -23,5 +23,6 @@ Satu langkah dikerjakan, diuji, dan disetujui sebelum langkah berikutnya. Setiap
 | 11 | Cadangan draf | Repo privat, pindah perangkat, dua versi | Ubah draf yang sama di dua browser; keduanya harus tetap ada | Selesai 2026-12-26 ([log](logs/step-11-cadangan-log.md)) |
 | 12 | Menyambungkan Cinescope | Uji bersama setelah Cinescope selesai diubah | Kirim review dan List dari Cinescope sambil menerbitkan tulisan; tidak ada yang tertimpa | [Menunggu Cinescope](step-12-cinescope.md) |
 | 13 | Kiriman dari Sampul | Buku, manga, comic, dan album tampil di blog | Hubungkan Sampul, terbitkan satu review dan satu List | [Menunggu konfirmasi](step-13-sampul.md) |
+| 14 | Kartu playlist | Playlist dengan tautan, gambar, dan daftar lagu di dalam tulisan | Sisipkan playlist di Kelola, terbitkan, lalu buka tautannya | [Menunggu konfirmasi](step-14-playlist.md) |
 
 Perubahan Cinescope dikerjakan di sesi terpisah memakai [kontrak data](../kontrak-data-cinescope.md). Sesi itu bisa dimulai setelah langkah 2, karena bentuk datanya sudah teruji. Penyambungan sungguhan menunggu langkah 12.

@@ -1,4 +1,5 @@
 // Halaman satu tulisan: judul, sampul bila ada, isi, lalu judul yang dibahas.
+import { serviceOf } from '../shared/data/post.js';
 import { esc } from '../shared/escape.js';
 import { bar, coverHtml, isSquare, page, sourceName } from './page.mjs';
 import { clip, dates } from './format.mjs';
@@ -40,12 +41,28 @@ function figure(b, post) {
     b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
 }
 
+/** Daftar lagu yang panjang tertutup dulu, supaya tulisan di bawahnya tetap mudah dicapai. */
+const TRACKS_OPEN = 12;
+function playlist(b, post) {
+  const service = serviceOf(b.link);
+  const count = b.tracks.length;
+  const rows = `<ol>${b.tracks.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
+  return `<section class="pl">
+<div class="plh">${b.cover ? `<img src="${esc(ROOT + mediaPath(post, b.cover))}" alt="" width="120" height="120" loading="lazy">` : ''}<div>
+<p class="small">${['Playlist', service, count && `${count} lagu`].filter(Boolean).join(' · ')}</p>
+<h2>${esc(b.title)}</h2>
+${b.note ? `<p>${esc(b.note).replace(/\n/g, '<br>')}</p>\n` : ''}</div></div>
+<a class="go" href="${esc(b.link)}">${service ? `Buka di ${service}` : 'Buka playlist'}</a>
+${count ? `<details${count <= TRACKS_OPEN ? ' open' : ''}><summary>Daftar lagu</summary>${rows}</details>\n` : ''}</section>`;
+}
+
 function block(b, post, paths) {
   switch (b.type) {
     case 'p': case 'h2': return `<${b.type}>${inline(b.text, paths)}</${b.type}>`;
     case 'quote': return `<blockquote>${inline(b.text, paths)}</blockquote>`;
     case 'ul': case 'ol': return `<${b.type}>${b.items.map(x => `<li>${inline(x, paths)}</li>`).join('')}</${b.type}>`;
     case 'image': case 'gif': return figure(b, post);
+    case 'playlist': return playlist(b, post);
     default: throw new Error('Jenis blok tidak dikenal.');
   }
 }

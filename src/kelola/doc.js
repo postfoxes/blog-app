@@ -4,15 +4,16 @@ import { Ctx } from '../shared/data/check.js';
 import { block, isHref } from '../shared/data/post.js';
 
 const PICTURE = ['type', 'src', 'still', 'alt', 'caption', 'width', 'height'];
-/** Gambar hanya dikenali dari salinan editor ini sendiri. Gambar dari halaman lain tidak ikut tertempel. */
-function readPicture(dom) {
+const PLAYLIST = ['title', 'link', 'note', 'cover', 'tracks'];
+/** Gambar dan playlist hanya dikenali dari salinan editor ini sendiri. Yang dari halaman lain tidak ikut tertempel. */
+const reader = (attribute, types) => dom => {
   try {
-    const raw = JSON.parse(dom.getAttribute('data-gambar'));
+    const raw = JSON.parse(dom.getAttribute(attribute));
     const ctx = new Ctx('');
     const b = block(ctx, raw, '');
-    return ctx.problems.length || !b?.src ? false : b;
+    return ctx.problems.length || !types.includes(b?.type) ? false : b;
   } catch { return false; }
-}
+};
 
 export const schema = new Schema({
   nodes: {
@@ -26,8 +27,14 @@ export const schema = new Schema({
     picture: {
       group: 'block', atom: true, draggable: true,
       attrs: Object.fromEntries(PICTURE.map(k => [k, { default: null }])),
-      parseDOM: [{ tag: 'figure[data-gambar]', getAttrs: readPicture }],
+      parseDOM: [{ tag: 'figure[data-gambar]', getAttrs: reader('data-gambar', ['image', 'gif']) }],
       toDOM: node => ['figure', { 'data-gambar': JSON.stringify(node.attrs) }],
+    },
+    playlist: {
+      group: 'block', atom: true, draggable: true,
+      attrs: Object.fromEntries(PLAYLIST.map(k => [k, { default: null }])),
+      parseDOM: [{ tag: 'section[data-playlist]', getAttrs: reader('data-playlist', ['playlist']) }],
+      toDOM: node => ['section', { 'data-playlist': JSON.stringify({ type: 'playlist', ...node.attrs }) }],
     },
     text: { group: 'inline' },
     hard_break: { group: 'inline', inline: true, selectable: false, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
@@ -64,6 +71,7 @@ export function toDoc(body) {
       case 'quote': return N.quote.create(null, [p(b.text)]);
       case 'ul': case 'ol': return N[b.type === 'ul' ? 'bullet_list' : 'ordered_list'].create(null, b.items.map(x => N.list_item.create(null, [p(x)])));
       case 'image': case 'gif': return N.picture.create(b);
+      case 'playlist': return N.playlist.create(b);
       default: throw new Error('Jenis blok tidak dikenal.');
     }
   });
@@ -103,6 +111,7 @@ export function fromDoc(doc) {
         const { still, ...rest } = node.attrs;
         return still ? { ...rest, still } : rest;
       }
+      case N.playlist: return { type: 'playlist', ...node.attrs };
       default: throw new Error('Jenis blok tidak dikenal.');
     }
   });

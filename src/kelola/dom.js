@@ -22,15 +22,16 @@ export const button = (label, onclick, cls = '') => h(`button.btn${cls && `.${cl
 
 /**
  * Lembar dialog. `build(close)` mengembalikan isinya. Selesai dengan nilai yang diberikan ke `close`, atau null bila dibatalkan.
+ * `firm`: ketukan di luar lembar tidak menutupnya, untuk isian yang panjang.
  * @returns {Promise<any>}
  */
-export function sheet(title, build) {
+export function sheet(title, build, firm = false) {
   return new Promise(done => {
     let value = null;
     const dialog = h('dialog.sheet', { 'aria-label': title });
     const close = v => { value = v ?? null; dialog.close(); };
     dialog.append(h('h2', null, title), ...[build(close)].flat().filter(Boolean));
-    dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
+    dialog.addEventListener('click', e => { if (e.target === dialog && !firm) close(); });
     dialog.addEventListener('close', () => { dialog.remove(); done(value); });
     document.body.append(dialog);
     dialog.showModal();

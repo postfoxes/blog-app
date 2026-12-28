@@ -71,6 +71,15 @@ test('isi tulisan di-escape, termasuk format dan tautan', async () => {
   assert.ok(h.includes('<li>&lt;b&gt;</li>'));
 });
 
+test('kartu playlist: isi di-escape, daftar panjang tertutup, sampul ikut terbit', async () => {
+  const h = html(`t/${SLOW}`);
+  assert.ok(h.includes('Playlist · Spotify · 3 lagu') && h.includes('>Buka di Spotify</a>') && h.includes('<details open><summary>Daftar lagu'));
+  assert.ok(h.includes(`<img src="../../media/${slow.id}/${slow.body.find(b => b.type === 'playlist').cover}"`));
+  const made = await postHtml({ body: [{ type: 'playlist', title: '<b>', link: 'https://a.example/?a=1&b=2', note: null, cover: null, tracks: Array(13).fill('<i>') }] });
+  assert.ok(made.includes('<h2>&lt;b&gt;</h2>') && made.includes('href="https://a.example/?a=1&amp;b=2">Buka playlist</a>'));
+  assert.ok(made.includes('<details><summary>') && made.includes('<li>&lt;i&gt;</li>') && !made.includes('<i>'));
+});
+
 test('tautan ke review yang ditarik menjadi teks biasa', async () => {
   const review = data.reviews.find(r => r.slug.startsWith('sousou'));
   const out = await renderSite({ ...data, reviews: data.reviews.filter(r => r !== review) }, BASE);

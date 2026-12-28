@@ -5,6 +5,7 @@ const { prepare } = await load('kelola/images.js');
 const { addDrafts, applySync, cleanMedia, deleteDraft, getDraft, getMedia, readSync, saveDraft } = await load('kelola/storage.js');
 const { mediaProblem } = await load('shared/data/media.js');
 const { newDraft } = await load('shared/data/draft.js');
+const { createEditor } = await load('kelola/editor.js');
 
 const results = [];
 const same = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} bukan ${JSON.stringify(b)}`); };
@@ -122,6 +123,35 @@ await check('Hasil penyamaan draf diterapkan utuh, dan draf yang baru diubah tid
   same((await applySync([{ type: 'forget', id: 'uji-3', expect: 0 }])).length, 1);
   same((await readSync()).entries.length, 0);
   await cleanMedia();
+});
+
+await check('Editor membuka gambar dan playlist tersimpan, dan tempelan hanya melepas gambar yang tidak dikenal', async () => {
+  const { picture, files } = await prepare(await canvasFile(1200, 900, 'image/png', c => c.fillRect(0, 0, 1200, 900)), 480);
+  same([picture.width, picture.height], [480, 360]);
+  const url = URL.createObjectURL(new Blob([files[0][1]]));
+  const list = { type: 'playlist', title: 'Malam', link: 'https://open.spotify.com/playlist/1', note: null, cover: picture.src, tracks: ['Lagu - Artis'] };
+  const body = [{ type: 'p', text: [{ t: 'a' }] }, { type: 'image', src: picture.src, alt: '', caption: null, width: 480, height: 360 }, list, { type: 'p', text: [{ t: 'b' }] }];
+  const open = (blocks, urlOf) => {
+    const e = createEditor({ body: blocks, onChange() {}, urlOf, onPicture() {}, onPlaylist: (_, edit) => edit.change({ title: 'Baru' }) });
+    document.body.append(e.dom);
+    return e;
+  };
+  const one = open(body, () => url);
+  same(one.body(), body);
+  const data = new DataTransfer();
+  const area = one.dom.querySelector('.ProseMirror');
+  one.focus();
+  area.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }));
+  area.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }));
+  ok(data.getData('text/html').includes('data-playlist'), 'playlist tidak ikut tersalin');
+  const two = open([], () => undefined);
+  two.focus();
+  two.dom.querySelector('.ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  same(two.body().filter(b => b.type !== 'p'), [{ ...list, cover: null }]);
+  one.dom.querySelector('.pl button').click();
+  same(one.body()[2], { ...list, title: 'Baru' });
+  one.destroy();
+  two.destroy();
 });
 
 await fetch('hasil', { method: 'POST', body: JSON.stringify(results) });

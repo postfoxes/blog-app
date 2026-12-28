@@ -91,14 +91,15 @@ Format berkas Cinescope ada di [kontrak data](../kontrak-data-cinescope.md).
     { "type": "ul", "items": [[{ "t": "…" }]] },
     { "type": "ol", "items": [[{ "t": "…" }]] },
     { "type": "image", "src": "<hash>.webp", "alt": "…", "caption": "… atau null", "width": 1600, "height": 900 },
-    { "type": "gif", "src": "<hash>.gif", "still": "<hash>.webp", "alt": "…", "caption": null, "width": 480, "height": 270 }
+    { "type": "gif", "src": "<hash>.gif", "still": "<hash>.webp", "alt": "…", "caption": null, "width": 480, "height": 270 },
+    { "type": "playlist", "title": "…", "link": "https://…", "note": "… atau null", "cover": "<hash>.webp atau null", "tracks": ["Judul lagu - Artis"] }
   ],
   "publishedAt": "ISO 8601",
   "updatedAt": "ISO 8601"
 }
 ```
 
-`cover` boleh `null`. Isi disimpan sebagai blok, bukan HTML. Hanya jenis blok di atas yang dikenal. Tautan hanya boleh `https:`, atau tautan dalam blog berbentuk `r/<slug>/`, `t/<slug>/`, dan `l/<slug>/` (ditambahkan di [langkah 2](../implementation/step-02-validasi.md)). Lama baca dihitung saat halaman dibuat (200 kata per menit, minimal 1 menit). Slug tidak berubah setelah terbit, walaupun judul diganti.
+`cover` boleh `null`. Isi disimpan sebagai blok, bukan HTML. Hanya jenis blok di atas yang dikenal. Blok `playlist` ditambahkan di [langkah 14](../implementation/step-14-playlist.md). Tautan hanya boleh `https:`, atau tautan dalam blog berbentuk `r/<slug>/`, `t/<slug>/`, dan `l/<slug>/` (ditambahkan di [langkah 2](../implementation/step-02-validasi.md)). Lama baca dihitung saat halaman dibuat (200 kata per menit, minimal 1 menit). Slug tidak berubah setelah terbit, walaupun judul diganti.
 
 ## Alamat halaman
 

@@ -8,6 +8,7 @@ import { EditorState, Plugin, TextSelection } from './vendor/prosemirror-state.j
 import { Fragment, Slice } from './vendor/prosemirror-model.js';
 import { EditorView } from './vendor/prosemirror-view.js';
 import { fromDoc, schema, toDoc } from './doc.js';
+import { serviceOf } from '../shared/data/post.js';
 import { h } from './dom.js';
 
 const { nodes: N, marks: M } = schema;
@@ -67,10 +68,10 @@ function linkAt(state) {
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
- * @param {{ body: object[], onChange: () => void, urlOf: (name: string) => string|undefined, onPicture: (attrs: object, edit: { change: (attrs: object) => void, remove: () => void, above: () => void }) => void }} options
- * @returns {{ dom: HTMLElement, toolbar: HTMLElement[], body: () => object[], focus: () => void, selected: () => { text: string, href: string|null }, link: (href: string|null, text?: string) => void, picture: (attrs: object) => void, destroy: () => void }}
+ * @param {{ body: object[], onChange: () => void, urlOf: (name: string) => string|undefined, onPicture: (attrs: object, edit: { change: (attrs: object) => void, remove: () => void, above: () => void }) => void, onPlaylist: (attrs: object, edit: object) => void }} options
+ * @returns {{ dom: HTMLElement, toolbar: HTMLElement[], body: () => object[], focus: () => void, selected: () => { text: string, href: string|null }, link: (href: string|null, text?: string) => void, picture: (attrs: object) => void, playlist: (attrs: object) => void, destroy: () => void }}
  */
-export function createEditor({ body, onChange, urlOf, onPicture }) {
+export function createEditor({ body, onChange, urlOf, onPicture, onPlaylist }) {
   const dom = h('div');
   const buttons = TOOLS.map(tool => h('button', {
     type: 'button', 'aria-label': tool.label, title: tool.label, class: tool.cls, 'aria-pressed': tool.active && 'false',
@@ -103,10 +104,10 @@ export function createEditor({ body, onChange, urlOf, onPicture }) {
     // Gambar dari draf lain tidak ada di sini, jadi tidak ikut tertempel.
     transformPasted: slice => {
       let known = true;
-      slice.content.descendants(n => { if (n.type === N.picture && !urlOf(n.attrs.src)) known = false; });
+      slice.content.descendants(n => { if (lost(n)) known = false; });
       return known ? slice : withoutUnknown(slice);
     },
-    nodeViews: { picture: pictureView },
+    nodeViews: { picture: pictureView, playlist: playlistView },
     attributes: { class: 'read', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Isi tulisan' },
     dispatchTransaction(tr) {
       const state = view.state.apply(tr);
@@ -117,25 +118,65 @@ export function createEditor({ body, onChange, urlOf, onPicture }) {
   });
   paint(view.state);
 
+  function lost(n) {
+    const name = n.type === N.picture ? n.attrs.src : n.type === N.playlist ? n.attrs.cover : null;
+    return !!name && !urlOf(name);
+  }
+  /** Gambar yang tidak dikenal dibuang. Playlist tetap ikut, hanya sampulnya yang dilepas. */
   function withoutUnknown(slice) {
     const keep = [];
-    slice.content.forEach(n => { if (n.type !== N.picture || urlOf(n.attrs.src)) keep.push(n); });
-    return new Slice(Fragment.from(keep), keep[0]?.type === N.picture ? 0 : Math.min(slice.openStart, keep.length), keep.at(-1)?.type === N.picture ? 0 : Math.min(slice.openEnd, keep.length));
+    slice.content.forEach(n => {
+      if (!lost(n)) keep.push(n);
+      else if (n.type === N.playlist) keep.push(N.playlist.create({ ...n.attrs, cover: null }));
+    });
+    return new Slice(Fragment.from(keep), keep[0]?.isAtom ? 0 : Math.min(slice.openStart, keep.length), keep.at(-1)?.isAtom ? 0 : Math.min(slice.openEnd, keep.length));
+  }
+
+  // Dideklarasikan sebagai function karena EditorView sudah memakainya saat dibuat.
+  function editButton(node, getPos, open) {
+    return h('button.btn.on', { type: 'button', onclick: () => open(node.attrs, {
+      change: attrs => view.dispatch(view.state.tr.setNodeMarkup(getPos(), null, { ...node.attrs, ...attrs })),
+      remove: () => { const at = getPos(); view.dispatch(view.state.tr.delete(at, at + 1)); },
+      above: () => { addParagraph(getPos()); view.focus(); },
+    }) }, 'Ubah');
   }
 
   function pictureView(node, _view, getPos) {
     const a = node.attrs;
-    const edit = h('button.btn.on', { type: 'button', onclick: () => onPicture(a, {
-      change: attrs => view.dispatch(view.state.tr.setNodeMarkup(getPos(), null, { ...a, ...attrs })),
-      remove: () => { const at = getPos(); view.dispatch(view.state.tr.delete(at, at + 1)); },
-      above: () => { addParagraph(getPos()); view.focus(); },
-    }) }, 'Ubah');
+    const edit = editButton(node, getPos, onPicture);
     return {
       dom: h('figure', null,
         h(`img${a.width >= 400 && a.width >= a.height ? '.fill' : ''}`, { src: urlOf(a.still && still.matches ? a.still : a.src), alt: a.alt, width: a.width, height: a.height, draggable: 'false' }),
         a.caption && h('figcaption', null, a.caption), edit),
       stopEvent: e => edit.contains(e.target),
     };
+  }
+
+  /** Pratinjau kartu. Daftar lagunya diubah lewat lembar Ubah, jadi di sini hanya jumlahnya. */
+  function playlistView(node, _view, getPos) {
+    const a = node.attrs;
+    const edit = editButton(node, getPos, onPlaylist);
+    return {
+      dom: h('section.pl', null, h('div.plh', null,
+        a.cover && h('img', { src: urlOf(a.cover), alt: '', draggable: 'false' }),
+        h('div', null,
+          h('p.small', null, ['Playlist', serviceOf(a.link), a.tracks.length && `${a.tracks.length} lagu`].filter(Boolean).join(' · ')),
+          h('h2', null, a.title), a.note && h('p', null, a.note))), edit),
+      stopEvent: e => edit.contains(e.target),
+    };
+  }
+
+  /** Memasang blok di bawah blok tempat kursor berada, lalu memindahkan kursor ke bawahnya. */
+  function place(node) {
+    const { $from, to } = view.state.selection;
+    const { tr } = view.state;
+    const blank = $from.depth === 1 && $from.parent.type === N.paragraph && !$from.parent.childCount;
+    const at = blank ? $from.before(1) : $from.depth ? $from.after(1) : to;
+    if (blank) tr.delete(at, $from.after(1));
+    tr.insert(at, node);
+    if (tr.doc.nodeAt(at + 1)?.type !== N.paragraph) tr.insert(at + 1, N.paragraph.create());
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 2)).scrollIntoView());
+    view.focus();
   }
 
   /** Paragraf kosong baru dengan kursor di dalamnya. */
@@ -168,18 +209,8 @@ export function createEditor({ body, onChange, urlOf, onPicture }) {
       view.dispatch(tr.scrollIntoView());
       view.focus();
     },
-    /** Memasang gambar di bawah blok tempat kursor berada, lalu memindahkan kursor ke bawahnya. */
-    picture(attrs) {
-      const { $from, to } = view.state.selection;
-      const { tr } = view.state;
-      const blank = $from.depth === 1 && $from.parent.type === N.paragraph && !$from.parent.childCount;
-      const at = blank ? $from.before(1) : $from.depth ? $from.after(1) : to;
-      if (blank) tr.delete(at, $from.after(1));
-      tr.insert(at, N.picture.create(attrs));
-      if (tr.doc.nodeAt(at + 1)?.type !== N.paragraph) tr.insert(at + 1, N.paragraph.create());
-      view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 2)).scrollIntoView());
-      view.focus();
-    },
+    picture: attrs => place(N.picture.create(attrs)),
+    playlist: attrs => place(N.playlist.create(attrs)),
     destroy: () => view.destroy(),
   };
 }

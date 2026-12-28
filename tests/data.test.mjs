@@ -5,7 +5,7 @@ import { DataError } from '../src/shared/data/check.js';
 import { parseReviews } from '../src/shared/data/reviews.js';
 import { parseLists } from '../src/shared/data/lists.js';
 import { parseSite } from '../src/shared/data/site.js';
-import { isHref, parsePost } from '../src/shared/data/post.js';
+import { isHref, parsePost, serviceOf } from '../src/shared/data/post.js';
 
 const POST = 'blog/posts/kenapa-aku-suka-cerita-yang-berjalan-pelan.json';
 const read = f => JSON.parse(readFileSync(`contoh/${f}`, 'utf8'));
@@ -47,6 +47,7 @@ const l0 = o => r => { Object.assign(r.lists[0], o); };
 const top = o => r => { Object.assign(r, o); };
 const body = b => r => { r.body = [b]; };
 const pic = { type: 'image', src: `${'a'.repeat(32)}.webp`, alt: '', caption: null, width: 10, height: 10 };
+const songs = { type: 'playlist', title: 'Malam', link: 'https://open.spotify.com/playlist/1', note: null, cover: null, tracks: [] };
 const BAD = [
   ['review', 'rating pecahan', p0({ rating: 8.5 }), 'rating'],
   ['review', 'rating di luar rentang', p0({ rating: 101 }), 'rating'],
@@ -90,6 +91,13 @@ const BAD = [
   ['post', 'gambar keluar folder', body({ ...pic, src: '../../rahasia.png' }), 'src'],
   ['post', 'gambar SVG', body({ ...pic, src: `${'a'.repeat(32)}.svg` }), 'src'],
   ['post', 'GIF tanpa bingkai diam', body({ ...pic, type: 'gif', src: `${'a'.repeat(32)}.gif` }), 'still'],
+  ['post', 'playlist dengan tautan javascript', body({ ...songs, link: 'javascript:alert(1)' }), 'link'],
+  ['post', 'playlist dengan tautan dalam blog', body({ ...songs, link: 'r/a/' }), 'link'],
+  ['post', 'playlist tanpa nama', body({ ...songs, title: ' ' }), 'title'],
+  ['post', 'sampul playlist dari situs lain', body({ ...songs, cover: 'https://i.scdn.co/a.jpg' }), 'cover'],
+  ['post', 'sampul playlist hilang', body({ ...songs, cover: undefined }), 'cover'],
+  ['post', 'lagu berupa objek', body({ ...songs, tracks: [{}] }), 'tracks[0]'],
+  ['post', 'terlalu banyak lagu', body({ ...songs, tracks: Array(301).fill('a') }), 'tracks'],
   ['post', 'sampul dari situs lain', top({ cover: { src: 'https://jahat.example/a.jpg', alt: '' } }), 'cover.src'],
 ];
 for (const [kind, name, change, where] of BAD) {
@@ -101,6 +109,11 @@ for (const [kind, name, change, where] of BAD) {
     });
   });
 }
+
+test('layanan playlist dikenali dari alamatnya', () => {
+  const names = ['open.spotify.com/playlist/1', 'music.youtube.com/playlist?list=1', 'www.youtube.com/playlist?list=1', 'music.apple.com/id/playlist/a', 'open.spotify.com.jahat.example/1', 'a.example'];
+  assert.deepEqual(names.map(n => serviceOf(`https://${n}`)), ['Spotify', 'YouTube Music', 'YouTube', 'Apple Music', null, null]);
+});
 
 test('tautan tulisan', () => {
   for (const ok of ['https://anilist.co/', 'https://id.wikipedia.org/wiki/Film?a=1#b', 'r/perfect-blue-1/', 't/a/', 'l/a-b/']) assert.ok(isHref(ok), ok);
