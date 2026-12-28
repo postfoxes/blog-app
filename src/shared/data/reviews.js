@@ -1,5 +1,5 @@
 // cinescope/reviews.json (docs/kontrak-data-cinescope.md). Ditulis Cinescope, hanya dibaca di sini.
-import { parseFile, bool, day, id, int, list, oneOf, slug, stamp, text, unique, work } from './check.js';
+import { CINESCOPE, parseFile, bool, day, id, int, list, oneOf, slug, stamp, text, unique, work } from './check.js';
 
 export const FILE = 'cinescope/reviews.json';
 
@@ -8,7 +8,7 @@ export function parseReviews(json) {
   const posts = list(ctx, 'posts', raw.posts, { max: 5000 }, (r, at) => ({
     id: id(ctx, `${at}.id`, r.id),
     slug: slug(ctx, `${at}.slug`, r.slug),
-    ...work(ctx, at, r),
+    ...work(ctx, at, r, CINESCOPE),
     rating: int(ctx, `${at}.rating`, r.rating, 10, 100, true),
     liked: bool(ctx, `${at}.liked`, r.liked),
     rewatch: bool(ctx, `${at}.rewatch`, r.rewatch),

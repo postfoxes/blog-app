@@ -1,5 +1,5 @@
 // blog/site.json: judul, perkenalan, warna, dan sematan, dan review atau List yang ditarik.
-// Ditulis app Kelola. Berkas milik Cinescope tidak pernah diubah dari sini, jadi penarikan dicatat di `hidden`.
+// Ditulis app Kelola. Berkas milik Cinescope dan Sampul tidak pernah diubah dari sini, jadi penarikan dicatat di `hidden`.
 import { parseFile, id, list, oneOf, text } from './check.js';
 
 export const FILE = 'blog/site.json';
@@ -23,7 +23,7 @@ export function parseSite(json) {
       type: oneOf(ctx, `${at}.type`, r.type, PIN_TYPES),
       id: id(ctx, `${at}.id`, r.id),
     })),
-    hidden: list(ctx, 'hidden', raw.hidden, { max: 5500 }, (r, at) => ({
+    hidden: list(ctx, 'hidden', raw.hidden, { max: 11_000 }, (r, at) => ({
       type: oneOf(ctx, `${at}.type`, r.type, HIDE_TYPES),
       id: id(ctx, `${at}.id`, r.id),
     })),

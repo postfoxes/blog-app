@@ -1,6 +1,6 @@
 // Halaman satu tulisan: judul, sampul bila ada, isi, lalu judul yang dibahas.
 import { esc } from '../shared/escape.js';
-import { bar, coverHtml, page } from './page.mjs';
+import { bar, coverHtml, isSquare, page, sourceName } from './page.mjs';
 import { clip, dates } from './format.mjs';
 import { reviewPath } from './review.mjs';
 
@@ -55,7 +55,7 @@ function hero(post) {
   if (!cover) return '';
   return isOwn(cover.src)
     ? `<img class="hero" src="${esc(ROOT + mediaPath(post, cover.src))}" alt="${esc(cover.alt)}">\n`
-    : `<div class="poster"><img class="cov" src="${esc(cover.src)}" alt="${esc(cover.alt)}" width="230" height="326"></div>\n`;
+    : `<div class="poster"><img class="cov${isSquare({ cover: cover.src }) ? ' sq' : ''}" src="${esc(cover.src)}" alt="${esc(cover.alt)}"></div>\n`;
 }
 
 function about(post, reviewOf) {
@@ -63,7 +63,7 @@ function about(post, reviewOf) {
   const rows = post.titles.map(t => {
     const review = reviewOf.get(t.titleId);
     const href = review ? ROOT + reviewPath(review) : t.link;
-    const label = review ? 'Baca review' : t.link ? (t.link.startsWith('https://anilist.co/') ? 'AniList' : 'TMDB') : '';
+    const label = review ? 'Baca review' : t.link ? sourceName(t.link) : '';
     const inner = `${coverHtml(t, { small: true })}<span>${esc(t.title)}</span><span class="small">${label}</span>`;
     return `<li>${href ? `<a href="${esc(href)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
   }).join('\n');

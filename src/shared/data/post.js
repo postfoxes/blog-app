@@ -68,12 +68,12 @@ export function titles(ctx, where, v) {
   return out;
 }
 
-/** Sampul tulisan: gambar sendiri, poster dari AniList/TMDB, atau null. */
+/** Sampul tulisan: gambar sendiri, sampul dari sumber yang dikenal, atau null. */
 export function postCover(ctx, where, v) {
   if (v === null) return null;
   if (!isObject(v)) return ctx.fail(where, 'harus objek atau null');
   return {
-    src: typeof v.src === 'string' && (IMAGE.test(v.src) || RE.cover.test(v.src)) ? v.src : ctx.fail(`${where}.src`, 'harus nama berkas gambar atau alamat sampul AniList/TMDB'),
+    src: typeof v.src === 'string' && (IMAGE.test(v.src) || RE.cover.test(v.src)) ? v.src : ctx.fail(`${where}.src`, 'harus nama berkas gambar atau alamat sampul dari sumber yang dikenal'),
     alt: text(ctx, `${where}.alt`, v.alt, { max: 300, empty: true }),
   };
 }

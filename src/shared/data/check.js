@@ -20,19 +20,34 @@ export class Ctx {
   }
 }
 
-export const RE = {
-  id: /^[A-Za-z0-9-]{1,64}$/,
-  slug: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+const MANUAL = [/^manual:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, null];
+const VOLUME = '(?::v[1-9]\\d{0,3})?';
+/** Yang boleh dikirim tiap app: jenis judul, bentuk titleId (dengan jenisnya), serta alamat sampul dan tautan. */
+export const CINESCOPE = {
+  kinds: ['anime', 'film', 'series'],
+  ids: [[/^anilist:[1-9]\d{0,8}$/, 'anime'], [/^tmdb-movie:[1-9]\d{0,8}$/, 'film'], [/^tmdb-tv:[1-9]\d{0,8}:\d{1,3}$/, 'series'], MANUAL],
   cover: /^https:\/\/(?:s4\.anilist\.co|image\.tmdb\.org)\/[^\s"'<>\\]{1,500}$/,
   link: /^https:\/\/(?:anilist\.co|www\.themoviedb\.org)\/[^\s"'<>\\]{1,200}$/,
 };
-const TITLE_IDS = [
-  [/^anilist:[1-9]\d{0,8}$/, 'anime'],
-  [/^tmdb-movie:[1-9]\d{0,8}$/, 'film'],
-  [/^tmdb-tv:[1-9]\d{0,8}:\d{1,3}$/, 'series'],
-  [/^manual:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, null],
-];
-export const KINDS = ['anime', 'film', 'series'];
+export const SAMPUL = {
+  kinds: ['book', 'manga', 'comic', 'album'],
+  ids: [
+    [new RegExp(`^anilist-manga:[1-9]\\d{0,11}${VOLUME}$`), 'manga'], [/^ol-book:OL[1-9]\d{0,11}W$/, 'book'],
+    [new RegExp(`^ol-comic:OL[1-9]\\d{0,11}W${VOLUME}$`), 'comic'], [/^itunes:[1-9]\d{0,11}$/, 'album'], MANUAL,
+  ],
+  cover: /^https:\/\/(?:s4\.anilist\.co|covers\.openlibrary\.org|is\d-ssl\.mzstatic\.com)\/[^\s"'<>\\]{1,500}$/,
+  link: /^https:\/\/(?:anilist\.co|openlibrary\.org|music\.apple\.com)\/[^\s"'<>\\]{1,200}$/,
+};
+/** Tulisan boleh membahas judul dari app mana pun. */
+const ANY = { ids: [...CINESCOPE.ids, ...SAMPUL.ids] };
+
+const either = (a, b) => new RegExp(`${a.source}|${b.source}`);
+export const RE = {
+  id: /^[A-Za-z0-9-]{1,64}$/,
+  slug: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  cover: either(CINESCOPE.cover, SAMPUL.cover),
+  link: either(CINESCOPE.link, SAMPUL.link),
+};
 
 export const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -65,8 +80,8 @@ export function pattern(ctx, where, v, re, why, nullable = false) {
 }
 
 export const id = (ctx, where, v) => pattern(ctx, where, v, RE.id, 'id tidak sah');
-export const cover = (ctx, where, v) => pattern(ctx, where, v, RE.cover, 'harus alamat sampul AniList atau TMDB, atau null', true);
-export const link = (ctx, where, v) => pattern(ctx, where, v, RE.link, 'harus alamat AniList atau TMDB, atau null', true);
+export const cover = (ctx, where, v, re = RE.cover) => pattern(ctx, where, v, re, 'harus alamat sampul dari sumber yang dikenal, atau null', true);
+export const link = (ctx, where, v, re = RE.link) => pattern(ctx, where, v, re, 'harus alamat sumber yang dikenal, atau null', true);
 export function slug(ctx, where, v) {
   return typeof v === 'string' && v.length <= 80 && RE.slug.test(v) ? v : ctx.fail(where, 'slug tidak sah');
 }
@@ -95,21 +110,21 @@ export function stamp(ctx, where, v) {
   return ok ? new Date(v).toISOString() : ctx.fail(where, 'harus waktu ISO 8601');
 }
 
-/** Judul dari Cinescope: titleId, jenisnya, dan data yang tampil. */
-export function titleId(ctx, where, v) {
-  return typeof v === 'string' && TITLE_IDS.some(([re]) => re.test(v)) ? v : ctx.fail(where, 'titleId tidak sah');
+export function titleId(ctx, where, v, app = ANY) {
+  return typeof v === 'string' && app.ids.some(([re]) => re.test(v)) ? v : ctx.fail(where, 'titleId tidak sah');
 }
-export function work(ctx, where, r) {
+/** Judul yang dikirim sebuah app: titleId, jenisnya, dan data yang tampil. */
+export function work(ctx, where, r, app) {
   const out = {
-    titleId: titleId(ctx, `${where}.titleId`, r.titleId),
-    kind: oneOf(ctx, `${where}.kind`, r.kind, KINDS),
+    titleId: titleId(ctx, `${where}.titleId`, r.titleId, app),
+    kind: oneOf(ctx, `${where}.kind`, r.kind, app.kinds),
     title: text(ctx, `${where}.title`, r.title, { max: 600 }),
     sub: text(ctx, `${where}.sub`, r.sub, { max: 500, nullable: true }),
     meta: text(ctx, `${where}.meta`, r.meta, { max: 200, empty: true }),
-    cover: cover(ctx, `${where}.cover`, r.cover),
-    link: link(ctx, `${where}.link`, r.link),
+    cover: cover(ctx, `${where}.cover`, r.cover, app.cover),
+    link: link(ctx, `${where}.link`, r.link, app.link),
   };
-  const expected = out.titleId && TITLE_IDS.find(([re]) => re.test(out.titleId))[1];
+  const expected = out.titleId && app.ids.find(([re]) => re.test(out.titleId))[1];
   if (expected && out.kind && expected !== out.kind) ctx.fail(`${where}.kind`, 'tidak cocok dengan titleId');
   return out;
 }

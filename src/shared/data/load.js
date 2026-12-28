@@ -2,6 +2,7 @@
 import { DataError } from './check.js';
 import { FILE as REVIEWS, parseReviews } from './reviews.js';
 import { FILE as LISTS, parseLists } from './lists.js';
+import * as sampul from './sampul.js';
 import { FILE as SITE, parseSite } from './site.js';
 import { DIR as POSTS, internalLinks, mediaOf, parsePost } from './post.js';
 import { DIR as MEDIA, mediaProblem } from './media.js';
@@ -34,8 +35,12 @@ export async function loadData(source) {
   };
 
   const site = await attempt(SITE, parseSite);
-  const allReviews = await attempt(REVIEWS, parseReviews, []);
-  const allLists = await attempt(LISTS, parseLists, []);
+  const allReviews = [...await attempt(REVIEWS, parseReviews, []), ...await attempt(sampul.REVIEWS, sampul.parseReviews, [])];
+  const allLists = [...await attempt(LISTS, parseLists, []), ...await attempt(sampul.LISTS, sampul.parseLists, [])];
+  // Di dalam satu berkas sudah diperiksa; di sini antara kedua app, karena alamat halamannya bersama.
+  for (const [name, all] of [['review', allReviews], ['List', allLists]]) {
+    for (const key of ['id', 'slug']) if (new Set(all.map(x => x[key])).size !== all.length) problems.push(`cinescope dan sampul: ada ${key} ${name} yang sama`);
+  }
   const posts = [];
   for (const path of [...paths].filter(p => p.startsWith(`${POSTS}/`)).sort()) {
     if (!path.endsWith('.json')) { warnings.push(`${path}: bukan tulisan, dilewati`); continue; }

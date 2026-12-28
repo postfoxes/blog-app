@@ -17,6 +17,7 @@ Cinescope mengirim data. App blog membuat semua halaman. Keduanya menulis ke bra
 | `blog/site.json` | app blog saja | keduanya |
 | `blog/posts/*.json` | app blog saja | app blog |
 | `blog/media/**` | app blog saja | app blog |
+| `sampul/*.json` | Sampul saja ([kontrak](kontrak-data-sampul.md)) | app blog, Sampul |
 | lainnya (`.github/`, `README.md`) | pemilik, lewat git | – |
 
 Aturan untuk kedua penulis:

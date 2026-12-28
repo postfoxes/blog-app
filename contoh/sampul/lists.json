@@ -1,0 +1,50 @@
+{
+ "format": "sampul-lists",
+ "version": 1,
+ "lists": [
+  {
+   "id": "00000001-5555-4555-8555-555555555555",
+   "slug": "teman-akhir-pekan-00000001",
+   "title": "Teman akhir pekan",
+   "kind": "plain",
+   "showRatings": true,
+   "items": [
+    {
+     "titleId": "ol-book:OL307247W",
+     "kind": "book",
+     "title": "Bumi Manusia",
+     "sub": null,
+     "meta": "Buku · 1972 · 360 hlm.",
+     "cover": "https://covers.openlibrary.org/b/id/6643692-L.jpg",
+     "link": "https://openlibrary.org/works/OL307247W",
+     "creators": "Pramoedya Ananta Toer",
+     "rating": 90
+    },
+    {
+     "titleId": "itunes:1097861387",
+     "kind": "album",
+     "title": "OK Computer",
+     "sub": null,
+     "meta": "Album · 1997 · 12 lagu",
+     "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/07/60/ba/0760ba0f-148c-b18f-d0ff-169ee96f3af5/634904078164.png/600x600bb.jpg",
+     "link": "https://music.apple.com/id/album/1097861387",
+     "creators": "Radiohead",
+     "rating": 94
+    },
+    {
+     "titleId": "anilist-manga:30642:v1",
+     "kind": "manga",
+     "title": "Vinland Saga · Vol. 1",
+     "sub": null,
+     "meta": "Manga · 2005",
+     "cover": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30642-0mjRDkf4THpo.jpg",
+     "link": "https://anilist.co/manga/30642",
+     "creators": "Makoto Yukimura",
+     "rating": null
+    }
+   ],
+   "publishedAt": "2026-12-01T09:00:00.000Z",
+   "updatedAt": "2026-12-01T09:00:00.000Z"
+  }
+ ]
+}

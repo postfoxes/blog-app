@@ -1,7 +1,8 @@
 // Kerangka HTML halaman publik. Halaman publik tidak memuat JavaScript sama sekali, dan CSP melarangnya.
 import { esc } from '../shared/escape.js';
 
-export const PUBLIC_CSP = "default-src 'none'; img-src 'self' https://s4.anilist.co https://image.tmdb.org; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
+// covers.openlibrary.org meneruskan gambarnya ke archive.org, jadi keduanya harus diizinkan.
+export const PUBLIC_CSP = "default-src 'none'; img-src 'self' https://s4.anilist.co https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.archive.org https://*.mzstatic.com; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
 
 const SCHEME = { terang: 'light', gelap: 'dark' };
 
@@ -34,7 +35,7 @@ ${description ? `<meta name="description" content="${esc(description)}">\n` : ''
 </head>
 <body>
 ${body}
-<footer class="w">${site.author ? `<p>Ditulis oleh ${esc(site.author)}.</p>\n` : ''}Gambar dan data judul dari <a href="https://anilist.co/">AniList</a> dan <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+<footer class="w">${site.author ? `<p>Ditulis oleh ${esc(site.author)}.</p>\n` : ''}Gambar dan data judul dari <a href="https://anilist.co/">AniList</a>, <a href="https://www.themoviedb.org/">TMDB</a>, <a href="https://openlibrary.org/">Open Library</a>, dan <a href="https://music.apple.com/">Apple Music</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 </body>
 </html>
 `;
@@ -58,10 +59,17 @@ export function bar({ site, sections }, root, current) {
   return `<div class="w bar">${root ? `<a class="home" href="${root}">${esc(site.title)}</a>` : ''}${links ? `<nav aria-label="Menu">${links}</nav>` : ''}</div>`;
 }
 
+const SOURCES = { 'anilist.co': 'AniList', 'www.themoviedb.org': 'TMDB', 'openlibrary.org': 'Open Library', 'music.apple.com': 'Apple Music' };
+/** Nama situs sebuah tautan judul. */
+export const sourceName = link => SOURCES[new URL(link).hostname];
+
+/** Sampul album persegi; yang lain berdiri. Tulisan hanya menyimpan alamat sampulnya, tanpa jenis judul. */
+export const isSquare = r => r.kind === 'album' || /^https:\/\/is\d-ssl\.mzstatic\.com\//.test(r.cover ?? '');
+
 /**
  * Sampul judul, atau huruf pertamanya bila tidak ada sampul.
  * `small`: sampul di daftar, dimuat saat hampir terlihat; tanpa teks alternatif karena judulnya tertulis di dekatnya.
  */
 export const coverHtml = (r, { small = false } = {}) => (r.cover
-  ? `<img class="cov" src="${esc(r.cover)}" alt="${small ? '' : `Sampul ${esc(r.title)}`}" width="230" height="326"${small ? ' loading="lazy"' : ''}>`
-  : `<div class="cov blank" aria-hidden="true">${esc([...r.title][0].toUpperCase())}</div>`);
+  ? `<img class="cov${isSquare(r) ? ' sq' : ''}" src="${esc(r.cover)}" alt="${small ? '' : `Sampul ${esc(r.title)}`}" width="230" height="${isSquare(r) ? 230 : 326}"${small ? ' loading="lazy"' : ''}>`
+  : `<div class="cov blank${isSquare(r) ? ' sq' : ''}" aria-hidden="true">${esc([...r.title][0].toUpperCase())}</div>`);

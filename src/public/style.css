@@ -29,6 +29,9 @@ a { color: inherit; text-underline-offset: .15em; }
 
 /* Sampul */
 .cov { display: block; width: 100%; height: auto; aspect-ratio: 230 / 326; object-fit: cover; border-radius: 4px; background: light-dark(rgb(0 0 0 / .08), rgb(255 255 255 / .12)); }
+.cov.sq { aspect-ratio: 1; }
+/* Di samping sampul berdiri, sampul album rata bawah: 96 = 326 - 230. */
+:is(.revs, .grid):has(.cov:not(.sq)) .sq { margin-top: calc(100% * 96 / 230); }
 .blank { display: grid; place-items: center; font-stretch: 125%; font-weight: 800; font-size: 56px; }
 
 /* Kepala halaman review */
@@ -127,7 +130,7 @@ a { color: inherit; text-underline-offset: .15em; }
 .rows { display: grid; gap: 26px; }
 .row { display: block; text-decoration: none; }
 .row :is(h2, h3) { margin: 12px 0 0; font-size: 18px; }
-.strip { display: flex; gap: 6px; overflow: hidden; }
+.strip { display: flex; align-items: flex-end; gap: 6px; overflow: hidden; }
 .strip .cov { flex: 0 0 74px; width: 74px; }
 .strip .blank { font-size: 28px; }
 

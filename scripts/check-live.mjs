@@ -6,15 +6,15 @@ import { loadData } from '../src/shared/data/load.js';
 
 const REPO = 'postfoxes/blog';
 const COMMITS = 10;
-const OWNERS = { 'cinescope/': 'Cinescope', 'blog/': 'app blog' };
+const OWNERS = { 'cinescope/': 'Cinescope', 'sampul/': 'Sampul', 'blog/': 'app blog' };
 const EMAIL = /@users\.noreply\.github\.com$/;
 
 /** Masalah pada satu commit: berkas milik dua app sekaligus, atau alamat email asli. @returns {string[]} */
 export function commitProblems({ sha, commit, files = [] }) {
   const owners = new Set(files.map(f => Object.keys(OWNERS).find(p => f.filename.startsWith(p))).filter(Boolean));
   return [
-    owners.size > 1 && `${sha.slice(0, 7)}: satu commit mengubah berkas Cinescope dan app blog sekaligus`,
-    owners.has('cinescope/') && files.some(f => !f.filename.startsWith('cinescope/')) && owners.size === 1 && `${sha.slice(0, 7)}: Cinescope mengubah berkas di luar foldernya`,
+    owners.size > 1 && `${sha.slice(0, 7)}: satu commit mengubah berkas ${[...owners].map(p => OWNERS[p]).join(' dan ')} sekaligus`,
+    owners.size === 1 && !owners.has('blog/') && files.some(f => !f.filename.startsWith([...owners][0])) && `${sha.slice(0, 7)}: ${OWNERS[[...owners][0]]} mengubah berkas di luar foldernya`,
     // Alamatnya sendiri tidak ditampilkan. "GitHub" adalah penulis commit yang dibuat lewat situs GitHub.
     [commit.author, commit.committer].some(a => !EMAIL.test(a.email) && a.email !== 'noreply@github.com') && `${sha.slice(0, 7)}: memuat alamat email asli`,
   ].filter(Boolean);
@@ -31,7 +31,7 @@ async function main() {
   const list = await get(`${api}/commits?per_page=${COMMITS}`);
   const head = list[0].sha;
   const { tree } = await get(`${api}/git/trees/${head}?recursive=1`);
-  const paths = tree.filter(e => e.type === 'blob' && /^(blog|cinescope)\//.test(e.path)).map(e => e.path);
+  const paths = tree.filter(e => e.type === 'blob' && /^(blog|cinescope|sampul)\//.test(e.path)).map(e => e.path);
   const raw = p => `https://raw.githubusercontent.com/${REPO}/${head}/${p.split('/').map(encodeURIComponent).join('/')}`;
   const [commits, data] = await Promise.all([
     Promise.all(list.map(c => get(`${api}/commits/${c.sha}`))),

@@ -60,7 +60,7 @@ test('kiriman Cinescope di saat yang sama tidak tertimpa', async () => {
   hub.beforePatch = () => hub.push('cinescope/reviews.json', new TextEncoder().encode(JSON.stringify(reviews)));
   await publish(env, fresh(), new Map());
   const d = await data();
-  assert.equal(d.reviews.length + d.hidden.reviews.length, reviews.posts.length);
+  assert.equal(d.reviews.length + d.hidden.reviews.length, before.reviews.length - 1);
   assert.ok(d.posts.some(p => p.id === 'baru-1'));
   assert.deepEqual(hub.log().map(c => c.message), ['Terbitkan tulisan', 'lain', 'awal']);
 });

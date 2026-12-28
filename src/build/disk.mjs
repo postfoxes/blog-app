@@ -3,7 +3,7 @@
 import { readdir, readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const TOP = ['blog', 'cinescope'];
+const TOP = ['blog', 'cinescope', 'sampul'];
 
 export function diskSource(dir) {
   const real = async path => {

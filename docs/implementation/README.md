@@ -22,5 +22,6 @@ Satu langkah dikerjakan, diuji, dan disetujui sebelum langkah berikutnya. Setiap
 | 10 | Halaman Kelola dan tampilan | Kelompok isi, menarik review dan List, perkenalan, sematan, pilihan warna, mode terang dan gelap, versi baru dimuat otomatis | Ubah warna dan sematan, terbitkan, lihat hasilnya | Selesai 2026-12-26 ([log](logs/step-10-tampilan-log.md)) |
 | 11 | Cadangan draf | Repo privat, pindah perangkat, dua versi | Ubah draf yang sama di dua browser; keduanya harus tetap ada | Selesai 2026-12-26 ([log](logs/step-11-cadangan-log.md)) |
 | 12 | Menyambungkan Cinescope | Uji bersama setelah Cinescope selesai diubah | Kirim review dan List dari Cinescope sambil menerbitkan tulisan; tidak ada yang tertimpa | [Menunggu Cinescope](step-12-cinescope.md) |
+| 13 | Kiriman dari Sampul | Buku, manga, comic, dan album tampil di blog | Hubungkan Sampul, terbitkan satu review dan satu List | [Menunggu konfirmasi](step-13-sampul.md) |
 
 Perubahan Cinescope dikerjakan di sesi terpisah memakai [kontrak data](../kontrak-data-cinescope.md). Sesi itu bisa dimulai setelah langkah 2, karena bentuk datanya sudah teruji. Penyambungan sungguhan menunggu langkah 12.

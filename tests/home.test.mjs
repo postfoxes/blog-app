@@ -15,7 +15,7 @@ const many = (list, n) => Array.from({ length: n }, (_, i) => ({ ...list[0], id:
 
 test('isi spoiler tidak ada di berkas mana pun selain halamannya sendiri', () => {
   const found = [...files].filter(([, c]) => c.includes('CONTOH-SPOILER')).map(([name]) => name).sort();
-  assert.deepEqual(found, ['r/sousou-no-frieren-00000002/index.html', 't/akhir-yang-tidak-kuduga/index.html']);
+  assert.deepEqual(found, ['r/batman-year-one-00000004/index.html', 'r/sousou-no-frieren-00000002/index.html', 't/akhir-yang-tidak-kuduga/index.html']);
   for (const name of found) assert.ok(!files.get(name).split('<details')[0].includes('CONTOH-SPOILER'));
   assert.ok(home.includes('Tulisan ini berisi spoiler.') && home.includes('Ada spoiler'));
 });

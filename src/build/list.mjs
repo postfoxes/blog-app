@@ -17,7 +17,7 @@ export function listPage(l, ctx) {
     // Rating hanya ada di data bila pemilik blog memilih menampilkannya untuk List ini.
     const score = l.showRatings && x.rating !== null ? `<p class="r2">${rating(x.rating)}<span class="sr"> dari 10</span></p>` : '';
     const inner = `${coverHtml(x, { small: true })}
-<div class="cap">${ranked ? `<span class="num${i >= 99 ? ' tiny' : ''}">${i + 1}</span>` : ''}<div><h2>${esc(x.title)}</h2>${score}</div></div>`;
+<div class="cap">${ranked ? `<span class="num${i >= 99 ? ' tiny' : ''}">${i + 1}</span>` : ''}<div><h2>${esc(x.title)}</h2>${x.creators ? `<p class="small">${esc(x.creators)}</p>` : ''}${score}</div></div>`;
     const review = reviewOf.get(x.titleId);
     return `<li>${review ? `<a href="${ROOT}${esc(reviewPath(review))}">${inner}</a>` : inner}</li>`;
   }).join('\n');

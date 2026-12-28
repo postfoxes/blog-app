@@ -80,7 +80,7 @@ const NAME = { post: 'Tulisan', review: 'Review', list: 'List' };
 async function toggle(x, hide) {
   if (!await needConnection()) return;
   if (hide && !await confirmSheet(`Tarik ${x.type === 'review' ? 'review' : 'List'} ini?`, `“${x.title}” hilang dari blog. Kamu bisa menampilkannya lagi dari sini.`, 'Tarik',
-    'Isinya masih ada di data publik. Untuk menghapusnya dari sana, tarik juga dari Cinescope. Riwayat repo tetap menyimpannya.')) return;
+    'Isinya masih ada di data publik. Untuk menghapusnya dari sana, tarik juga dari app pengirimnya (Cinescope atau Sampul). Riwayat repo tetap menyimpannya.')) return;
   const busy = busySheet(hide ? 'Menarik…' : 'Menampilkan lagi…');
   try {
     const commit = await setHidden(await connection(), x.type, x.id, hide);
